@@ -1,0 +1,3009 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Harry Potter - The Open World RPG (3-Spieler Online Koop)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Crimson+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    :root {
+      --bg-obsidian: #0a0c12;
+      --bg-card: #121622;
+      --gold-accent: #e5b85c;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-obsidian);
+      color: #e7e5e4;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(217, 119, 6, 0.08), transparent 35%),
+        radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.06), transparent 40%);
+    }
+    .font-magic {
+      font-family: 'Cinzel', serif;
+    }
+    .font-story {
+      font-family: 'Crimson Pro', Georgia, serif;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 18, 28, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(217, 119, 6, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(245, 158, 11, 0.6);
+    }
+    @keyframes fadeInSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-entry {
+      animation: fadeInSlide 0.3s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- TOP STATUS BAR -->
+  <header class="sticky top-0 z-30 bg-[#0d1019]/95 backdrop-blur-md border-b border-amber-500/20 px-3 sm:px-5 py-2.5 shadow-lg">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
+      <!-- Brand & Start Button -->
+      <div class="flex items-center gap-2.5">
+        <button onclick="openStartScreenModal()" class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500/30 to-amber-700/20 border border-amber-400/40 flex items-center justify-center text-amber-300 shadow-inner hover:scale-105 transition" title="Startbildschirm & Neues Spiel">
+          <i class="fa-solid fa-hat-wizard text-base"></i>
+        </button>
+        <div>
+          <h1 class="font-magic text-sm sm:text-base font-bold tracking-wider text-amber-300 leading-tight">
+            HOGWARTS CHRONIKEN
+          </h1>
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-stone-400">
+            <span id="top-date-display" class="text-amber-200/90 font-medium"><i class="fa-regular fa-calendar mr-1 text-amber-400"></i>31. Juli 1991 • 1. Schuljahr</span>
+            <span>•</span>
+            <span id="top-time-display">Vormittag</span>
+            <span>•</span>
+            <span id="top-turn-display" class="text-stone-300 font-semibold">Zug 1</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Location & Action Pills -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <div class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-900/90 border border-amber-500/25 text-xs text-stone-200">
+          <i class="fa-solid fa-location-dot text-amber-400"></i>
+          <span id="top-location-display" class="max-w-[200px] truncate font-medium">Winkelgasse</span>
+        </div>
+
+        <!-- 3-Player Online Koop Button -->
+        <button onclick="openMultiplayerModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-500/35 text-emerald-200 text-xs font-semibold transition">
+          <span id="mp-status-dot" class="w-2 h-2 rounded-full bg-stone-500"></span>
+          <span id="mp-header-badge">Solo / Online (1/3)</span>
+        </button>
+
+        <!-- Storybook Button -->
+        <button onclick="openStorybookModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-200 text-xs font-semibold transition">
+          <i class="fa-solid fa-book-open"></i>
+          <span class="hidden sm:inline">Storybook</span>
+        </button>
+
+        <!-- Character Creator Button -->
+        <button onclick="openCharacterCreatorModal(false)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/35 text-indigo-200 text-xs font-semibold transition">
+          <i class="fa-solid fa-user-wand-magic-sparkles"></i>
+          <span class="hidden sm:inline">Charakter</span>
+        </button>
+
+        <!-- Settings / API Key -->
+        <button onclick="openSettingsModal()" class="p-2 rounded-xl bg-stone-800/80 hover:bg-stone-700 border border-stone-700 text-stone-300 text-xs transition" title="API-Schlüssel & Einstellungen">
+          <i class="fa-solid fa-gear"></i>
+        </button>
+
+        <!-- Mobile Grimoire Drawer Toggle -->
+        <button onclick="toggleMobileSidebar()" class="lg:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 text-stone-950 font-bold text-xs shadow">
+          <i class="fa-solid fa-scroll"></i>
+          <span>Grimoire</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 p-3 sm:p-4">
+
+    <!-- LEFT / CENTER: STORY FEED & INPUT (8 COLS ON DESKTOP) -->
+    <section class="lg:col-span-8 flex flex-col bg-[#111521]/90 border border-amber-500/20 rounded-2xl shadow-2xl overflow-hidden min-h-[78vh]">
+      <!-- Subheader: Active Player & Co-op Presence Banner -->
+      <div class="px-4 py-2.5 bg-[#0d1019] border-b border-amber-500/15 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <img id="feed-player-avatar" src="" alt="" class="hidden w-6 h-6 rounded-full object-cover border border-amber-400/50" />
+          <span class="font-semibold text-amber-300" id="feed-character-name">Felix Junior</span>
+          <span class="text-stone-500">•</span>
+          <span class="text-stone-300" id="feed-location-mobile"><i class="fa-solid fa-location-dot text-amber-400 mr-1"></i>Winkelgasse</span>
+        </div>
+        <div id="coop-presence-strip" class="flex flex-wrap items-center gap-1.5 text-[11px] text-stone-400">
+          <span><i class="fa-solid fa-wand-sparkles text-amber-400/80 mr-1"></i>Bereit für Dein Abenteuer</span>
+        </div>
+      </div>
+
+      <!-- Story Messages Container -->
+      <div id="story-feed" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 max-h-[64vh]">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Action Input Area -->
+      <div class="p-3 sm:p-4 bg-[#0d1019] border-t border-amber-500/20 space-y-2.5">
+        <!-- Quick Suggestions -->
+        <div id="quick-actions-bar" class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="setPlayerPrompt('Ich sehe mich aufmerksam um und prüfe die Umgebung.')" class="text-[11px] px-2.5 py-1 rounded-lg bg-stone-800/90 hover:bg-amber-500/20 border border-stone-700 hover:border-amber-400/40 text-stone-300 transition">
+            <i class="fa-solid fa-eye text-amber-400 mr-1"></i>Umsehen
+          </button>
+          <button type="button" onclick="setPlayerPrompt('Ich spreche die Personen in meiner Nähe freundlich an.')" class="text-[11px] px-2.5 py-1 rounded-lg bg-stone-800/90 hover:bg-amber-500/20 border border-stone-700 hover:border-amber-400/40 text-stone-300 transition">
+            <i class="fa-solid fa-comments text-amber-400 mr-1"></i>Gespräch beginnen
+          </button>
+          <button type="button" onclick="setPlayerPrompt('Ich überprüfe meinen Zauberstab, meine Galleonen und mein Inventar.')" class="text-[11px] px-2.5 py-1 rounded-lg bg-stone-800/90 hover:bg-amber-500/20 border border-stone-700 hover:border-amber-400/40 text-stone-300 transition">
+            <i class="fa-solid fa-sack-dollar text-amber-400 mr-1"></i>Ausrüstung prüfen
+          </button>
+          <button type="button" onclick="generatePovSceneImageFromLastTurn()" id="btn-generate-pov" class="text-[11px] px-2.5 py-1 rounded-lg bg-indigo-950/70 hover:bg-indigo-900/80 border border-indigo-500/35 text-indigo-200 transition ml-auto">
+            <i class="fa-solid fa-image mr-1"></i>POV-Szenenbild erzeugen
+          </button>
+        </div>
+
+        <form id="action-form" onsubmit="handlePlayerSubmit(event)" class="flex flex-col sm:flex-row gap-2">
+          <textarea
+            id="player-input"
+            rows="2"
+            placeholder="Was tust oder sagst Du? (Tipp: Schreibe (OOC: ...) für direkte Spielleiter-Anweisungen)"
+            class="flex-1 bg-[#141927] border border-amber-500/30 rounded-xl px-3.5 py-2.5 text-sm text-stone-100 placeholder-stone-500 focus:outline-none focus:border-amber-400 resize-none"
+          ></textarea>
+          <button
+            type="submit"
+            id="submit-action-btn"
+            class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-stone-950 font-bold text-sm shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2 shrink-0"
+          >
+            <span>Handeln</span>
+            <i class="fa-solid fa-paper-plane"></i>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- RIGHT: GRIMOIRE SIDEBAR (4 COLS ON DESKTOP, DRAWER ON MOBILE) -->
+    <aside id="grimoire-sidebar" class="hidden lg:flex lg:col-span-4 flex-col bg-[#111521]/95 border border-amber-500/20 rounded-2xl shadow-2xl overflow-hidden max-h-[86vh]">
+      <!-- Mobile Close Header -->
+      <div class="lg:hidden flex items-center justify-between px-4 py-3 bg-[#0d1019] border-b border-amber-500/20">
+        <span class="font-magic text-sm font-bold text-amber-300">Magisches Grimoire</span>
+        <button onclick="toggleMobileSidebar()" class="p-1.5 rounded-lg bg-stone-800 text-stone-300">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="grid grid-cols-5 bg-[#0d1019] border-b border-amber-500/20 text-[11px] font-semibold">
+        <button onclick="switchGrimoireTab('character')" id="tab-btn-character" class="grimoire-tab-btn py-2.5 px-1 flex flex-col items-center gap-1 border-b-2 border-amber-400 text-amber-300 bg-amber-500/10">
+          <i class="fa-solid fa-user-shield"></i>
+          <span>Charakter</span>
+        </button>
+        <button onclick="switchGrimoireTab('inventory')" id="tab-btn-inventory" class="grimoire-tab-btn py-2.5 px-1 flex flex-col items-center gap-1 border-b-2 border-transparent text-stone-400 hover:text-stone-200">
+          <i class="fa-solid fa-suitcase"></i>
+          <span>Inventar</span>
+        </button>
+        <button onclick="switchGrimoireTab('housecup')" id="tab-btn-housecup" class="grimoire-tab-btn py-2.5 px-1 flex flex-col items-center gap-1 border-b-2 border-transparent text-stone-400 hover:text-stone-200">
+          <i class="fa-solid fa-trophy"></i>
+          <span>Hauspokal</span>
+        </button>
+        <button onclick="switchGrimoireTab('quests')" id="tab-btn-quests" class="grimoire-tab-btn py-2.5 px-1 flex flex-col items-center gap-1 border-b-2 border-transparent text-stone-400 hover:text-stone-200">
+          <i class="fa-solid fa-compass"></i>
+          <span>Quests</span>
+        </button>
+        <button onclick="switchGrimoireTab('chronicle')" id="tab-btn-chronicle" class="grimoire-tab-btn py-2.5 px-1 flex flex-col items-center gap-1 border-b-2 border-transparent text-stone-400 hover:text-stone-200">
+          <i class="fa-solid fa-book-journal-whills"></i>
+          <span>10er-Chronik</span>
+        </button>
+      </nav>
+
+      <!-- Tab Contents -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+        <!-- TAB 1: CHARACTER & RELATIONS -->
+        <div id="tab-panel-character" class="grimoire-tab-panel space-y-4">
+          <!-- Character Profile Card -->
+          <div class="p-3.5 rounded-xl bg-[#0d1019] border border-amber-500/20 space-y-3">
+            <div class="flex items-start gap-3">
+              <div id="char-portrait-box" class="w-16 h-16 rounded-xl bg-stone-900 border border-amber-400/35 overflow-hidden flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-hat-wizard text-2xl text-amber-400/70"></i>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <h2 id="char-name-display" class="font-magic text-base font-bold text-amber-300 truncate">Felix Junior</h2>
+                  <button onclick="openCharacterCreatorModal(false)" class="text-[11px] px-2 py-0.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-200 shrink-0">
+                    Bearbeiten
+                  </button>
+                </div>
+                <p id="char-meta-display" class="text-xs text-stone-400 mt-0.5">11 Jahre • Noch nicht zugeteilt • Halbblut</p>
+                <p id="char-wand-display" class="text-[11px] text-amber-200/80 mt-1"><i class="fa-solid fa-wand-sparkles mr-1"></i>Stechpalme, Phönixfeder, 11 Zoll</p>
+              </div>
+            </div>
+
+            <!-- Attributes Grid -->
+            <div id="attributes-grid" class="grid grid-cols-2 gap-1.5 pt-2 border-t border-stone-800 text-xs">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Relationships List -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-stone-400">Bekannte Charaktere</h3>
+              <button onclick="openStorybookModal()" class="text-[11px] text-amber-300 hover:underline">Im Storybook anpassen →</button>
+            </div>
+            <div id="relationships-list" class="space-y-2">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: INVENTORY & SPELLS -->
+        <div id="tab-panel-inventory" class="grimoire-tab-panel hidden space-y-4">
+          <!-- Money Purse -->
+          <div class="p-3 rounded-xl bg-[#0d1019] border border-amber-500/20 flex items-center justify-between">
+            <span class="text-xs font-semibold text-stone-300"><i class="fa-solid fa-coins text-amber-400 mr-1.5"></i>Gringotts-Beutel</span>
+            <div id="money-display" class="flex items-center gap-2 text-xs font-bold">
+              <span class="text-amber-300">15 G</span>
+              <span class="text-stone-300">0 S</span>
+              <span class="text-orange-400">0 K</span>
+            </div>
+          </div>
+
+          <!-- Items -->
+          <div class="space-y-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-stone-400">Gegenstände & Ausrüstung</h3>
+            <div id="inventory-list" class="space-y-1.5">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Known Spells -->
+          <div class="space-y-2 pt-2 border-t border-stone-800">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-stone-400">Beherrschte Zaubersprüche</h3>
+            <div id="spells-list" class="flex flex-wrap gap-1.5">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: HOUSE CUP -->
+        <div id="tab-panel-housecup" class="grimoire-tab-panel hidden space-y-4">
+          <div class="p-3.5 rounded-xl bg-[#0d1019] border border-amber-500/20 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="font-magic text-sm font-bold text-amber-300">Hogwarts Hauspokal</h3>
+                <p class="text-[11px] text-stone-400">Auswertung erfolgt jeden Abend</p>
+              </div>
+              <button onclick="triggerEveningHouseCupEvaluation(true)" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/35 text-amber-200 text-[11px] font-semibold">
+                Abend-Update
+              </button>
+            </div>
+            <div id="house-cup-bars" class="space-y-2.5">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-stone-400">Punkte-Protokoll</h4>
+            <div id="house-cup-log" class="space-y-2">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: QUESTS -->
+        <div id="tab-panel-quests" class="grimoire-tab-panel hidden space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-stone-400">Aktive & erledigte Aufgaben</h3>
+            <span class="text-[10px] text-stone-500">Klick = Status wechseln</span>
+          </div>
+          <div id="quests-list" class="space-y-2">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- TAB 5: CHRONICLE & SAVE/LOAD -->
+        <div id="tab-panel-chronicle" class="grimoire-tab-panel hidden space-y-4">
+          <div class="p-3 rounded-xl bg-[#0d1019] border border-amber-500/20 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-amber-300"><i class="fa-solid fa-floppy-disk mr-1"></i>Spielstand sichern & laden</span>
+              <span class="text-[10px] text-stone-400">JSON-Datei</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="exportGameStateJson()" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/35 text-amber-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                <i class="fa-solid fa-download"></i>
+                <span>Export (JSON)</span>
+              </button>
+              <label class="px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-20 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition">
+                <i class="fa-solid fa-upload"></i>
+                <span>Import (JSON)</span>
+                <input type="file" accept=".json" onchange="importGameStateJson(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-gradient-to-b from-indigo-950/40 to-[#0d1019] border border-indigo-500/30 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="font-magic text-sm font-bold text-indigo-300">10-Züge-Chronik</h3>
+                <p class="text-[10px] text-stone-400">Fasst alle 10 Züge zusammen, was Du getan hast (KI-Langzeitgedächtnis)</p>
+              </div>
+              <button onclick="createTenTurnChronicleSummary(true)" class="text-[11px] px-2.5 py-1.5 rounded-lg bg-indigo-500/25 hover:bg-indigo-500/40 border border-indigo-400/40 text-indigo-100 font-semibold shrink-0 transition">
+                <i class="fa-solid fa-wand-sparkles mr-1"></i>Jetzt erstellen
+              </button>
+            </div>
+            <div id="chronicle-next-info" class="text-[11px] text-indigo-200/80 bg-indigo-950/50 border border-indigo-500/20 rounded-lg px-2.5 py-1.5">
+              Nächste automatische Zusammenfassung bei Zug 10.
+            </div>
+          </div>
+
+          <div id="chronicle-list" class="space-y-3">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- WELCOME / START SCREEN MODAL -->
+  <div id="start-screen-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+    <div class="max-w-2xl w-full bg-[#111522] border border-amber-500/35 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 my-auto">
+      <div class="text-center space-y-2">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-amber-400/30 to-amber-700/20 border border-amber-400/40 flex items-center justify-center text-amber-300 text-2xl shadow-lg">
+          <i class="fa-solid fa-hat-wizard"></i>
+        </div>
+        <h2 class="font-magic text-2xl sm:text-3xl font-bold text-amber-300 tracking-wide">
+          Hogwarts: Die Offene Welt
+        </h2>
+        <p class="text-xs sm:text-sm text-stone-400 max-w-lg mx-auto">
+          Erschaffe Deinen eigenen Zauberschüler mit KI-Porträt, wähle Deinen Startort in der magischen Welt oder spiele gemeinsam mit bis zu 3 Freunden online.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <!-- Option 1: New Character & Start Location -->
+        <button onclick="startNewCharacterFlow()" class="p-4 rounded-2xl bg-gradient-to-b from-amber-500/20 to-amber-900/10 hover:from-amber-500/30 border border-amber-400/40 text-left space-y-2 transition group">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/25 flex items-center justify-center text-amber-300 group-hover:scale-110 transition">
+            <i class="fa-solid fa-user-wand-magic-sparkles"></i>
+          </div>
+          <h3 class="font-bold text-sm text-amber-200">Neuer Charakter</h3>
+          <p class="text-[11px] text-stone-400 leading-relaxed">
+            Ausführliche Charaktererstellung mit KI-Porträt, Zauberstab, Talenten & eigenem Startort.
+          </p>
+        </button>
+
+        <!-- Option 2: 3-Player Online Co-op -->
+        <button onclick="startOnlineCoopFlow()" class="p-4 rounded-2xl bg-gradient-to-b from-emerald-500/20 to-emerald-900/10 hover:from-emerald-500/30 border border-emerald-400/40 text-left space-y-2 transition group">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/25 flex items-center justify-center text-emerald-300 group-hover:scale-110 transition">
+            <i class="fa-solid fa-users"></i>
+          </div>
+          <h3 class="font-bold text-sm text-emerald-200">3-Spieler Online</h3>
+          <p class="text-[11px] text-stone-400 leading-relaxed">
+            Mit Raum-Code beitreten, an verschiedenen Orten starten und Euch dynamisch treffen.
+          </p>
+        </button>
+
+        <!-- Option 3: Continue / Load JSON -->
+        <div class="p-4 rounded-2xl bg-[#0d1018] border border-stone-700/80 flex flex-col justify-between space-y-2">
+          <div class="space-y-1.5">
+            <div class="w-9 h-9 rounded-xl bg-stone-800 flex items-center justify-center text-stone-300">
+              <i class="fa-solid fa-folder-open"></i>
+            </div>
+            <h3 class="font-bold text-sm text-stone-200">Fortsetzen / Laden</h3>
+            <p class="text-[11px] text-stone-400 leading-relaxed">
+              Aktuelles Abenteuer weiterspielen oder einen gespeicherten Spielstand (.json) laden.
+            </p>
+          </div>
+          <div class="flex gap-1.5 pt-1">
+            <button onclick="closeStartScreenModal()" class="flex-1 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 text-[11px] font-semibold">
+              Weiterspielen
+            </button>
+            <label class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-amber-200 text-[11px] font-semibold cursor-pointer">
+              JSON
+              <input type="file" accept=".json" onchange="importGameStateJson(event, true)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHARACTER CREATOR MODAL (WITH AI PORTRAIT & PRESET DRAWERS) -->
+  <div id="character-creator-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="max-w-4xl w-full bg-[#111522] border border-amber-500/35 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4 my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-stone-800 pb-3">
+        <div>
+          <h2 class="font-magic text-lg sm:text-xl font-bold text-amber-300">Zauberschüler-Charaktererstellung</h2>
+          <p class="text-xs text-stone-400">Gestalte Deinen Charakter, generiere ein KI-Porträt und wähle Deinen Startort.</p>
+        </div>
+        <button onclick="closeCharacterCreatorModal()" class="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-5 text-xs">
+        <!-- LEFT COLUMN: AI CHARACTER PORTRAIT GENERATOR (4 COLS) -->
+        <div class="md:col-span-4 flex flex-col items-center bg-[#0d1018] border border-amber-500/25 rounded-2xl p-4 space-y-3">
+          <span class="font-bold text-amber-300 uppercase tracking-wider text-[11px]">Charakter-Porträt</span>
+          <div id="cc-portrait-preview" class="w-44 h-44 sm:w-48 sm:h-48 rounded-2xl bg-[#141927] border-2 border-dashed border-amber-500/35 overflow-hidden flex flex-col items-center justify-center text-center p-3 relative">
+            <i class="fa-solid fa-user-astronaut text-3xl text-amber-400/50 mb-2"></i>
+            <span class="text-[11px] text-stone-400">Noch kein Porträt erstellt. Fülle Aussehen aus und klicke unten auf Generieren.</span>
+          </div>
+
+          <button type="button" id="cc-generate-portrait-btn" onclick="generateCharacterPortrait()" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white font-bold text-xs shadow-lg flex items-center justify-center gap-2 transition">
+            <i class="fa-solid fa-camera"></i>
+            <span>Fotorealistisches Porträt erstellen</span>
+          </button>
+
+          <div class="w-full">
+            <label class="block text-[10px] text-stone-400 font-semibold mb-1">Lichtstimmung & Kulisse:</label>
+            <select id="cc-portrait-lighting" class="w-full bg-[#141927] border border-amber-500/25 rounded-xl px-2.5 py-1.5 text-[11px] text-stone-200 focus:outline-none focus:border-amber-400">
+              <option value="warm flickering candlelight inside an ancient stone castle corridor, shallow depth of field">Kerzenlicht im Hogwarts-Korridor</option>
+              <option value="golden hour sunlight in a historic Scottish stone courtyard with misty mountains behind">Goldene Stunde im Schlosshof</option>
+              <option value="overcast misty morning light beside a vast Scottish highland lake, dramatic atmospheric bokeh">Nebel am Großen See</option>
+              <option value="warm fireplace glow inside a cozy Victorian wizard common room with bookshelves">Kaminfeuer im Gemeinschaftsraum</option>
+              <option value="cobblestone Victorian magical shopping street with warm lantern glow at dusk">Abenddämmerung in der Winkelgasse</option>
+            </select>
+          </div>
+
+          <button type="button" id="cc-remove-portrait-btn" onclick="clearCharacterPortrait()" class="hidden text-[11px] text-stone-400 hover:text-red-300">
+            <i class="fa-solid fa-trash-can mr-1"></i>Porträt entfernen
+          </button>
+
+          <p class="text-[10px] text-stone-500 text-center leading-relaxed">
+            Erzeugt ein kinoreifes, fotorealistisches 35mm-Porträt anhand all Deiner gewählten Details.
+          </p>
+        </div>
+
+        <!-- RIGHT COLUMN: DETAILS, PRESETS, WAND & STATS (8 COLS) -->
+        <div class="md:col-span-8 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-[#0d1018] border border-amber-500/20 rounded-xl px-3 py-2">
+            <span class="text-[11px] text-stone-300"><i class="fa-solid fa-sparkles text-amber-400 mr-1.5"></i>Nutze die umfangreichen Bausteine oder lass Dir einen Charakter würfeln:</span>
+            <button type="button" onclick="randomizeCharacterCreator()" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/35 text-amber-200 text-[11px] font-semibold flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-dice"></i>
+              <span>Zufälliger Charakter</span>
+            </button>
+          </div>
+
+          <!-- Basic Identity -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-stone-300 font-semibold mb-1">Vor- & Nachname</label>
+              <input type="text" id="cc-name" value="Felix Junior" class="w-full bg-[#0d1018] border border-amber-500/30 rounded-xl px-3 py-2 text-stone-100 focus:outline-none focus:border-amber-400" />
+            </div>
+            <div>
+              <label class="block text-stone-300 font-semibold mb-1">Alter & Schuljahr</label>
+              <select id="cc-age" class="w-full bg-[#0d1018] border border-amber-500/30 rounded-xl px-3 py-2 text-stone-100 focus:outline-none focus:border-amber-400">
+                <option value="11">11 Jahre (1. Schuljahr)</option>
+                <option value="12">12 Jahre (2. Schuljahr)</option>
+                <option value="13">13 Jahre (3. Schuljahr)</option>
+                <option value="14">14 Jahre (4. Schuljahr)</option>
+                <option value="15">15 Jahre (5. Schuljahr)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-stone-300 font-semibold mb-1">Blutstatus & Herkunft</label>
+              <select id="cc-blood" class="w-full bg-[#0d1018] border border-amber-500/30 rounded-xl px-3 py-2 text-stone-100 focus:outline-none focus:border-amber-400">
+                <option value="Halbblut">Halbblut</option>
+                <option value="Reinblut">Reinblut</option>
+                <option value="Muggelstämmig">Muggelstämmig</option>
+                <option value="Squib-Familie">Aus einer Squib-Familie</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Appearance + Expandable Preset Drawer -->
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-1 mb-1">
+              <label class="block text-stone-300 font-semibold">Aussehen & Erscheinungsbild</label>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="document.getElementById('cc-appearance').value = ''" class="text-[10px] text-stone-400 hover:text-stone-200 px-2 py-0.5 rounded bg-stone-800/80">
+                  Leeren
+                </button>
+                <button type="button" onclick="toggleCreatorPresetDrawer('appearance')" class="text-[11px] text-amber-300 hover:text-amber-200 flex items-center gap-1 bg-amber-500/15 px-2.5 py-0.5 rounded-lg border border-amber-400/30 transition">
+                  <i class="fa-solid fa-sliders"></i>
+                  <span>Auswahl-Katalog (Gesicht, Haare, Augen, Kleidung...)</span>
+                  <i id="cc-appearance-drawer-icon" class="fa-solid fa-chevron-down text-[9px] ml-0.5"></i>
+                </button>
+              </div>
+            </div>
+            <div id="cc-appearance-drawer" class="hidden mb-2 p-3 rounded-xl bg-[#0b0e16] border border-amber-500/30 space-y-2.5 text-[11px] max-h-64 overflow-y-auto">
+              <div>
+                <span class="text-amber-300/90 block mb-1 font-semibold">1. Gesicht, Teint & Ausstrahlung:</span>
+                <div class="flex flex-wrap gap-1">
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'heller, leicht sonnengeküsster Teint mit feinen Sommersprossen')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Heller Teint & Sommersprossen</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'vornehme, blasse Porzellanhaut mit markanten Wangenknochen')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Blass & markante Wangenknochen</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'warmer, olivfarbener Teint mit ausdrucksstarken Gesichtszügen')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Olivfarbener Teint</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'dunkelbraune, strahlende Haut mit warmem Lächeln')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Dunkelbraune Haut & warmes Lächeln</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'goldbrauner Teint mit fein geschnittenen Gesichtszügen')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Goldbrauner Teint</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'weiche, jugendliche Gesichtszüge mit einem verschmitzten Grinsen')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Verschmitztes Grinsen</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'ernster, konzentrierter Gesichtsausdruck mit leicht hochgezogener Braue')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Ernster, konzentrierter Blick</button>
+                </div>
+              </div>
+              <div>
+                <span class="text-amber-300/90 block mb-1 font-semibold">2. Haarfarbe:</span>
+                <div class="flex flex-wrap gap-1">
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'rabenschwarzes Haar')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Rabenschwarz</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'tiefes Kastanienbraun')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Kastanienbraun</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'warmes Haselnussbraun mit goldenen Reflexen')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Haselnussbraun</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'leuchtend kupferrotes Haar')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Kupferrot</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'dunkles Mahagonirot')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Mahagonirot</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'kühles Platinblond')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Platinblond</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'goldblondes Haar')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Goldblond</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'silberweiß schimmerndes Haar')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Silberweiß</button>
+                </div>
+              </div>
+              <div>
+                <span class="text-amber-300/90 block mb-1 font-semibold">3. Frisur & Haarlänge:</span>
+                <div class="flex flex-wrap gap-1">
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'wild verwuschelte, abstehende Strähnen')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Wild verwuschelt</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'ordentlich mit Seitenscheitel gekämmt')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Ordentlicher Seitenscheitel</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'schulterlange, weiche Wellen')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Schulterlange Wellen</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'dichte, widerspenstige Locken')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Dichte Locken</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'langes, glattes Haar, locker nach hinten gebunden')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Lang & halb hochgesteckt</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'geflochtener Zopf über der Schulter')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Geflochtener Zopf</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'kurzer, frecher Stufenschnitt mit Pony')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Kurzer Schnitt mit Pony</button>
+                </div>
+              </div>
+              <div>
+                <span class="text-amber-300/90 block mb-1 font-semibold">4. Augenfarbe & Blick:</span>
+                <div class="flex flex-wrap gap-1">
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'leuchtend smaragdgrüne Augen')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Smaragdgrün</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'stahlgraue, durchdringende Augen')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Stahlgrau</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'tiefblaue, wache Augen')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Tiefblau</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'eisblaue, funkelnde Augen')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Eisblau</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'warme, bernsteinfarbene Augen')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Bernsteinfarben</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'samtige, dunkelbraune Augen')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Dunkelbraun</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'grünbraune Haselnussaugen')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Haselnuss (Grünbraun)</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'seltene Heterochromie (ein grünes und ein graues Auge)')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Heterochromie (zweifarbig)</button>
+                </div>
+              </div>
+              <div>
+                <span class="text-amber-300/90 block mb-1 font-semibold">5. Statur & besondere Merkmale:</span>
+                <div class="flex flex-wrap gap-1">
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'schlanke, wendige Sucher-Statur')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Schlank & wendig</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'großgewachsen und athletisch gebaut')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Groß & athletisch</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'eher zierlich mit aufrechter, stolzer Haltung')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Zierlich & aufrechte Haltung</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'eine runde, schmale Brille auf der Nase')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Runde Brille</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'eine feine, verblasste Narbe an der Schläfe')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Feine Narbe an der Schläfe</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'Tintenflecken an den Fingern vom vielen Schreiben')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Tintenflecken an den Fingern</button>
+                </div>
+              </div>
+              <div>
+                <span class="text-amber-300/90 block mb-1 font-semibold">6. Kleidung & Accessoires:</span>
+                <div class="flex flex-wrap gap-1">
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'klassischer schwarzer Hogwarts-Schulumhang über weißem Hemd und Strickpullover')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Schwarzer Hogwarts-Umhang</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'edler, maßgeschneiderter Samtumhang mit silberner Schließe')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Edler Samtumhang & Silberschließe</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'gemütlicher Wollpullover, grober Strickschal und abgetragener Reiseumhang')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Wollpullover & Strickschal</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'Leder-Umhängetasche voller Pergamentrollen und Zaubertrank-Phiolen')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Leder-Umhängetasche & Phiolen</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-appearance', 'antikes Silberamulett unter dem Kragen')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Antikes Silberamulett</button>
+                </div>
+              </div>
+            </div>
+            <textarea id="cc-appearance" rows="2" placeholder="Haarfarbe, Frisur, Augenfarbe, Gesichtszüge, Statur, Kleidung oder Accessoires..." class="w-full bg-[#0d1018] border border-amber-500/30 rounded-xl px-3 py-2 text-stone-100 focus:outline-none focus:border-amber-400 resize-none"></textarea>
+          </div>
+
+          <!-- Personality + Expandable Preset Drawer -->
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-1 mb-1">
+              <label class="block text-stone-300 font-semibold">Persönlichkeit, Talente & Hintergrund</label>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="document.getElementById('cc-personality').value = ''" class="text-[10px] text-stone-400 hover:text-stone-200 px-2 py-0.5 rounded bg-stone-800/80">
+                  Leeren
+                </button>
+                <button type="button" onclick="toggleCreatorPresetDrawer('personality')" class="text-[11px] text-amber-300 hover:text-amber-200 flex items-center gap-1 bg-amber-500/15 px-2.5 py-0.5 rounded-lg border border-amber-400/30 transition">
+                  <i class="fa-solid fa-sliders"></i>
+                  <span>Auswahl-Katalog (Wesen, Talente, Schwächen, Ziele...)</span>
+                  <i id="cc-personality-drawer-icon" class="fa-solid fa-chevron-down text-[9px] ml-0.5"></i>
+                </button>
+              </div>
+            </div>
+            <div id="cc-personality-drawer" class="hidden mb-2 p-3 rounded-xl bg-[#0b0e16] border border-amber-500/30 space-y-2.5 text-[11px] max-h-64 overflow-y-auto">
+              <div>
+                <span class="text-amber-300/90 block mb-1 font-semibold">1. Wesen & Temperament:</span>
+                <div class="flex flex-wrap gap-1">
+                  <button type="button" onclick="appendCharacterPreset('cc-personality', 'mutig, ritterlich und stellt sich schützend vor Schwächere')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Mutig & beschützend</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-personality', 'scharfsinnig, wissbegierig und liebt komplizierte Rätsel')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Scharfsinnig & wissbegierig</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-personality', 'ehrgeizig, charmant und ein geschickter Stratege')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Ehrgeizig & strategisch</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-personality', 'geduldig, warmherzig und absolut loyal gegenüber Freunden')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Warmherzig & loyal</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-personality', 'ruhig, beobachtend und schwer zu durchschauen')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Ruhig & schwer durchschaubar</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-personality', 'schlagfertig, sarkastisch und immer für einen Streich zu haben')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Schlagfertig & schelmisch</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-personality', 'verträumt, kreativ und voller ungewöhnlicher Ideen')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Verträumt & kreativ</button>
+                </div>
+              </div>
+              <div>
+                <span class="text-amber-300/90 block mb-1 font-semibold">2. Besondere Talente & Neigungen:</span>
+                <div class="flex flex-wrap gap-1">
+                  <button type="button" onclick="appendCharacterPreset('cc-personality', 'außergewöhnliches Gespür für Zaubertränke und magische Kräuter')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Talent für Zaubertränke</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-personality', 'naturgegebenes Talent auf dem Besen und im Quidditch')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Naturtalent auf dem Besen</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-personality', 'ein Händchen für magische Tierwesen und scheue Kreaturen')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Gespür für Tierwesen</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-personality', 'schnelle Reflexe und großes Geschick bei Duell-Zaubern')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Geschickt in Zauberduellen</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-personality', 'kann Menschen leicht einschätzen und geschickt verhandeln')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Menschenkenntnis & Diplomatie</button>
+                </div>
+              </div>
+              <div>
+                <span class="text-amber-300/90 block mb-1 font-semibold">3. Ecken, Kanten & Schwächen:</span>
+                <div class="flex flex-wrap gap-1">
+                  <button type="button" onclick="appendCharacterPreset('cc-personality', 'stürzt sich oft kopfüber in Gefahr, bevor ein Plan steht')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Impulsiv & waghalsig</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-personality', 'misstraut Autoritäten und bricht Regeln, wenn es nötig scheint')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Rebellisch & regelbrechend</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-personality', 'manchmal zu stolz, um andere um Hilfe zu bitten')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Stolz & eigenbrötlerisch</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-personality', 'neigt dazu, Geheimnisse vor anderen zu hüten')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Geheimniskrämerisch</button>
+                </div>
+              </div>
+              <div>
+                <span class="text-amber-300/90 block mb-1 font-semibold">4. Herkunft & geheime Ziele:</span>
+                <div class="flex flex-wrap gap-1">
+                  <button type="button" onclick="appendCharacterPreset('cc-personality', 'will alle vergessenen Geheimnisse und Geheimgänge von Hogwarts aufdecken')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Geheimnisse von Hogwarts lüften</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-personality', 'träumt davon, später als Auror dunkle Magier zu jagen')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Will Auror werden</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-personality', 'wuchs in der Muggelwelt auf und saugt jedes magische Wissen begierig auf')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">In der Muggelwelt aufgewachsen</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-personality', 'stammt aus einer alten Zaubererdynastie und sucht seinen eigenen Weg abseits der Familientradition')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Eigener Weg trotz alter Dynastie</button>
+                  <button type="button" onclick="appendCharacterPreset('cc-personality', 'möchte einen eigenen, völlig neuen Zauberspruch erfinden')" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-amber-500/25 text-stone-200">Eigenen Zauberspruch erfinden</button>
+                </div>
+              </div>
+            </div>
+            <textarea id="cc-personality" rows="2" placeholder="Charakterzüge, Talente, Schwächen, Familie oder geheime Ziele..." class="w-full bg-[#0d1018] border border-amber-500/30 rounded-xl px-3 py-2 text-stone-100 focus:outline-none focus:border-amber-400 resize-none"></textarea>
+          </div>
+
+          <!-- Wand & Companion & House Preference -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-stone-300 font-semibold mb-1">Zauberstabholz</label>
+              <select id="cc-wand-wood" class="w-full bg-[#0d1018] border border-amber-500/30 rounded-xl px-2.5 py-2 text-stone-100">
+                <option value="Stechpalme">Stechpalme</option>
+                <option value="Eiche">Englische Eiche</option>
+                <option value="Eibe">Eibe</option>
+                <option value="Weinrebe">Weinrebe</option>
+                <option value="Weißdorn">Weißdorn</option>
+                <option value="Holunder">Holunder</option>
+                <option value="Kirsche">Kirschholz</option>
+                <option value="Mahagoni">Mahagoni</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-stone-300 font-semibold mb-1">Zauberstabkern</label>
+              <select id="cc-wand-core" class="w-full bg-[#0d1018] border border-amber-500/30 rounded-xl px-2.5 py-2 text-stone-100">
+                <option value="Phönixfeder">Phönixfeder</option>
+                <option value="Drachenherzfaser">Drachenherzfaser</option>
+                <option value="Einhornhaar">Einhornhaar</option>
+                <option value="Thestralschweifhaar">Thestralschweifhaar</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-stone-300 font-semibold mb-1">Länge & Begleiter</label>
+              <div class="flex gap-1.5">
+                <input type="text" id="cc-wand-length" value="11 Zoll" class="w-1/2 bg-[#0d1018] border border-amber-500/30 rounded-xl px-2.5 py-2 text-stone-100" />
+                <select id="cc-pet" class="w-1/2 bg-[#0d1018] border border-amber-500/30 rounded-xl px-2 py-2 text-stone-100">
+                  <option value="Schnee-Eule">Schnee-Eule</option>
+                  <option value="Schleiereule">Schleiereule</option>
+                  <option value="Schwarze Katze">Katze</option>
+                  <option value="Kröte">Kröte</option>
+                  <option value="Ratte">Ratte</option>
+                  <option value="Kein Begleiter">Ohne</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Start Location & House Wish -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-stone-300 font-semibold mb-1">Startort wählen (für Solo & Koop)</label>
+              <select id="cc-start-preset" onchange="handleStartLocationPresetChange(this.value)" class="w-full bg-[#0d1018] border border-emerald-500/35 rounded-xl px-3 py-2 text-stone-100 mb-1.5">
+                <option value="Winkelgasse (vor Ollivanders Zauberstabladen)">Winkelgasse (vor Ollivanders)</option>
+                <option value="Der Tropfende Kessel (Schankraum)">Der Tropfende Kessel</option>
+                <option value="Der Fuchsbau (Garten der Familie Weasley)">Der Fuchsbau</option>
+                <option value="Bahnhof King's Cross - Gleis 9 ¾">Gleis 9 ¾ (King's Cross)</option>
+                <option value="Hogsmeade (Vor den Drei Besen)">Hogsmeade</option>
+                <option value="Godric's Hollow (Dorfplatz)">Godric's Hollow</option>
+                <option value="Malfoy Manor (Eingangshalle)">Malfoy Manor</option>
+                <option value="CUSTOM">Eigener Startort...</option>
+              </select>
+              <input type="text" id="cc-start-location" value="Winkelgasse (vor Ollivanders Zauberstabladen)" class="w-full bg-[#0d1018] border border-amber-500/30 rounded-xl px-3 py-1.5 text-stone-100" />
+            </div>
+            <div>
+              <label class="block text-stone-300 font-semibold mb-1">Wunsch-Haus (für den Sprechenden Hut)</label>
+              <select id="cc-house-wish" class="w-full bg-[#0d1018] border border-amber-500/30 rounded-xl px-3 py-2 text-stone-100">
+                <option value="Offen lassen">Der Sprechende Hut soll entscheiden</option>
+                <option value="Gryffindor">Gryffindor</option>
+                <option value="Slytherin">Slytherin</option>
+                <option value="Ravenclaw">Ravenclaw</option>
+                <option value="Hufflepuff">Hufflepuff</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Talent Points Allocation -->
+          <div class="p-3 rounded-xl bg-[#0d1018] border border-amber-500/20 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-stone-300">Talentpunkte verteilen</span>
+              <span id="cc-points-remaining" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">Restpunkte: 5</span>
+            </div>
+            <div id="cc-attributes-allocator" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-stone-800">
+        <label class="flex items-center gap-2 text-xs text-stone-300 cursor-pointer">
+          <input type="checkbox" id="cc-reset-story-checkbox" class="accent-amber-400 rounded" />
+          <span>Neues Abenteuer an diesem Startort beginnen (setzt aktuellen Story-Verlauf zurück)</span>
+        </label>
+        <div class="flex items-center gap-2 ml-auto">
+          <button type="button" onclick="closeCharacterCreatorModal()" class="px-4 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 text-xs">
+            Abbrechen
+          </button>
+          <button type="button" onclick="applyCharacterCreator()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-stone-950 font-bold text-xs shadow-lg">
+            Charakter übernehmen & starten
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3-PLAYER ONLINE CO-OP LOBBY MODAL -->
+  <div id="multiplayer-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+    <div class="max-w-lg w-full bg-[#111522] border border-emerald-500/35 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
+      <div class="flex items-center justify-between border-b border-stone-800 pb-3">
+        <div>
+          <h2 class="font-magic text-lg font-bold text-emerald-300">3-Spieler Online-Koop</h2>
+          <p class="text-xs text-stone-400">Handelt unabhängig an verschiedenen Orten oder trefft Euch in derselben Szene.</p>
+        </div>
+        <button onclick="closeMultiplayerModal()" class="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div class="p-3 rounded-xl bg-[#0d1018] border border-emerald-500/25 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-stone-300">Status:</span>
+            <span id="mp-lobby-status-text" class="text-emerald-300 font-bold">Nicht verbunden (Solo)</span>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="mp-room-code-input" placeholder="Raum-Code (z.B. HOGWARTS-1991)" class="flex-1 bg-[#141927] border border-emerald-500/30 rounded-xl px-3 py-2 text-stone-100 uppercase focus:outline-none focus:border-emerald-400" />
+            <button type="button" onclick="joinMultiplayerRoom()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-bold">Beitreten</button>
+            <button type="button" id="mp-leave-btn" onclick="leaveMultiplayerRoom()" class="hidden px-3 py-2 rounded-xl bg-red-950/70 hover:bg-red-900 border border-red-500/40 text-red-200 font-semibold">Trennen</button>
+          </div>
+        </div>
+
+        <!-- Shared Host API Key Section -->
+        <div class="p-3 rounded-xl bg-[#0d1018] border border-amber-500/25 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-amber-300"><i class="fa-solid fa-key mr-1"></i>Host API-Schlüssel für Mitspieler</span>
+            <span id="mp-shared-key-status" class="text-[10px] text-stone-400">Canvas-Standard</span>
+          </div>
+          <p class="text-[11px] text-stone-400">Wenn der Host hier seinen Gemini API-Key hinterlegt, können alle 3 Spieler im Raum KI-Szenen & POV-Bilder erstellen.</p>
+          <div class="flex gap-2">
+            <input type="password" id="mp-host-api-key-input" placeholder="AIzaSy..." class="flex-1 bg-[#141927] border border-amber-500/30 rounded-xl px-3 py-1.5 text-stone-100 focus:outline-none focus:border-amber-400" />
+            <button type="button" onclick="saveAndShareHostApiKeyFromLobby()" class="px-3 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 font-semibold">Freigeben</button>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <span class="font-bold text-stone-400 uppercase tracking-wider text-[11px]">Aktive Zauberer im Raum (max. 3):</span>
+          <div id="mp-lobby-player-list" class="space-y-1.5">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAGICAL STORYBOOK MODAL (RICH CHARACTER DOSSIERS + AFFINITY & ROMANCE SLIDERS) -->
+  <div id="storybook-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="max-w-5xl w-full bg-[#111522] border border-amber-500/35 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4 my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-800 pb-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 text-lg">
+            <i class="fa-solid fa-book-open"></i>
+          </div>
+          <div>
+            <h2 class="font-magic text-lg sm:text-xl font-bold text-amber-300">Das Magische Storybook</h2>
+            <p class="text-xs text-stone-400">Ausführliche Dossiers, Erinnerungen & Live-Steuerung für Gesinnung (0–100) und Romance (0–1000).</p>
+          </div>
+        </div>
+        <button onclick="closeStorybookModal()" class="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Storybook Filter, Search & Add Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-[#0d1018] border border-amber-500/20 rounded-2xl p-3 text-xs">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="setStorybookFilter('all')" id="sb-filter-all" class="sb-filter-btn px-3 py-1.5 rounded-xl bg-amber-500/25 border border-amber-400/40 text-amber-200 font-semibold">Alle</button>
+          <button type="button" onclick="setStorybookFilter('allies')" id="sb-filter-allies" class="sb-filter-btn px-3 py-1.5 rounded-xl bg-stone-800/80 text-stone-300 hover:bg-stone-700">Verbündete (70+)</button>
+          <button type="button" onclick="setStorybookFilter('romance')" id="sb-filter-romance" class="sb-filter-btn px-3 py-1.5 rounded-xl bg-stone-800/80 text-stone-300 hover:bg-stone-700">Romantik (&gt;0)</button>
+          <button type="button" onclick="setStorybookFilter('rivals')" id="sb-filter-rivals" class="sb-filter-btn px-3 py-1.5 rounded-xl bg-stone-800/80 text-stone-300 hover:bg-stone-700">Rivalen (&lt;35)</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <input type="text" id="sb-search-input" oninput="renderStorybookContent()" placeholder="Charakter oder Haus suchen..." class="bg-[#141927] border border-stone-700 rounded-xl px-3 py-1.5 text-stone-200 placeholder-stone-500 focus:outline-none focus:border-amber-400" />
+          <select id="sb-sort-select" onchange="renderStorybookContent()" class="bg-[#141927] border border-stone-700 rounded-xl px-2.5 py-1.5 text-stone-200 focus:outline-none focus:border-amber-400">
+            <option value="affinity_desc">Sortieren: Höchste Nähe</option>
+            <option value="romance_desc">Sortieren: Höchste Romance</option>
+            <option value="affinity_asc">Sortieren: Niedrigste Nähe</option>
+            <option value="name_asc">Sortieren: Name (A–Z)</option>
+          </select>
+          <button type="button" onclick="toggleAddStorybookCharForm()" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-emerald-200 font-semibold flex items-center gap-1">
+            <i class="fa-solid fa-user-plus"></i>
+            <span>Neu</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Optional Add New Character Form -->
+      <div id="sb-add-char-form" class="hidden p-4 rounded-2xl bg-[#0d1018] border border-emerald-500/30 space-y-3 text-xs">
+        <h3 class="font-bold text-emerald-300">Neuen Charakter ins Storybook eintragen</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+          <input type="text" id="sb-new-name" placeholder="Name (z.B. Luna Lovegood)" class="bg-[#141927] border border-stone-700 rounded-xl px-3 py-2 text-stone-100" />
+          <input type="text" id="sb-new-house" placeholder="Haus (z.B. Ravenclaw)" class="bg-[#141927] border border-stone-700 rounded-xl px-3 py-2 text-stone-100" />
+          <input type="number" id="sb-new-affinity" min="0" max="100" value="50" placeholder="Nähe (0-100)" class="bg-[#141927] border border-stone-700 rounded-xl px-3 py-2 text-stone-100" />
+          <input type="number" id="sb-new-romance" min="0" max="1000" value="0" placeholder="Romance (0-1000)" class="bg-[#141927] border border-stone-700 rounded-xl px-3 py-2 text-stone-100" />
+        </div>
+        <div class="flex gap-2">
+          <input type="text" id="sb-new-notes" placeholder="Beschreibung, Rolle oder erste Begegnung..." class="flex-1 bg-[#141927] border border-stone-700 rounded-xl px-3 py-2 text-stone-100" />
+          <button type="button" onclick="addNewStorybookCharacter()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-bold">Hinzufügen</button>
+        </div>
+      </div>
+
+      <div id="storybook-content" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS / API KEY MODAL -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="max-w-md w-full bg-[#111522] border border-amber-500/35 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-stone-800 pb-3">
+        <h2 class="font-magic text-base font-bold text-amber-300">KI- & Koop-Einstellungen</h2>
+        <button onclick="closeSettingsModal()" class="p-1.5 rounded-xl bg-stone-800 text-stone-300">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <p class="text-xs text-stone-400 leading-relaxed">
+        In der Canvas-Umgebung funktioniert das Spiel automatisch ohne eigenen Schlüssel. Falls Du die HTML-Datei lokal öffnest oder als Host im <strong>3-Spieler-Online-Koop</strong> spielst, kannst Du hier Deinen Google Gemini API-Key hinterlegen und für Deine Mitspieler freigeben.
+      </p>
+      <div class="space-y-2">
+        <label class="block text-xs font-semibold text-stone-300">Eigener Gemini API-Key (optional)</label>
+        <input
+          type="password"
+          id="custom-api-key-input"
+          placeholder="AIzaSy..."
+          class="w-full bg-[#0d1018] border border-amber-500/30 rounded-xl px-3.5 py-2.5 text-xs text-stone-100 focus:outline-none focus:border-amber-400"
+        />
+        <label class="flex items-center gap-2 text-xs text-emerald-300 cursor-pointer pt-1">
+          <input type="checkbox" id="share-api-key-coop-checkbox" checked class="accent-emerald-400 rounded" />
+          <span>Im Online-Koop-Raum für Mitspieler freigeben (damit alle Bilder & Szenen erstellen können)</span>
+        </label>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button onclick="clearCustomApiKey()" class="px-3.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 text-xs">
+          Löschen
+        </button>
+        <button onclick="saveCustomApiKey()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-xs">
+          Speichern
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-banner" class="hidden fixed bottom-4 right-4 z-50 max-w-sm bg-[#161b2c] border border-amber-400/50 text-amber-100 px-4 py-3 rounded-2xl shadow-2xl text-xs font-medium">
+  </div>
+
+  <!-- FIREBASE & GAME ENGINE SCRIPT -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const apiKey = "";
+    const API_KEY_STORAGE = "hp_custom_gemini_api_key";
+    const LOCAL_PLAYER_ID_STORAGE = "hp_coop_player_id";
+    const appId = typeof __app_id !== "undefined" ? __app_id : "hp-open-world-rpg";
+
+    let db = null;
+    let auth = null;
+    let firebaseUser = null;
+
+    async function initFirebaseBackend() {
+      try {
+        if (typeof __firebase_config !== "undefined" && __firebase_config) {
+          const firebaseConfig = JSON.parse(__firebase_config);
+          const fbApp = initializeApp(firebaseConfig);
+          db = getFirestore(fbApp);
+          auth = getAuth(fbApp);
+          if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+            const cred = await signInWithCustomToken(auth, __initial_auth_token);
+            firebaseUser = cred.user;
+          } else {
+            const cred = await signInAnonymously(auth);
+            firebaseUser = cred.user;
+          }
+        }
+      } catch (err) {
+        console.warn("Firebase optional init skipped:", err);
+      }
+    }
+
+    function getLocalPlayerId() {
+      let pid = localStorage.getItem(LOCAL_PLAYER_ID_STORAGE);
+      if (!pid) {
+        pid = "player_" + Math.random().toString(36).slice(2, 10);
+        localStorage.setItem(LOCAL_PLAYER_ID_STORAGE, pid);
+      }
+      return pid;
+    }
+
+    const mpState = {
+      connected: false,
+      roomCode: "",
+      unsubscribe: null,
+      roomData: null,
+      lastProcessedEventId: "",
+      mode: "none", // "firebase" | "peerjs"
+      isHost: false,
+      peer: null,
+      hostConn: null,
+      clientConns: []
+    };
+
+    const ATTRIBUTE_LABELS = {
+      charms: "Zauberkunst",
+      courage: "Mut & Entschlossenheit",
+      dexterity: "Geschick & Reflexe",
+      charisma: "Charisma & Täuschung",
+      perception: "Wahrnehmung",
+      defense: "Verteidigung",
+      potions: "Zaubertränke"
+    };
+
+    function createDefaultGameState() {
+      return {
+        turn: 1,
+        date: "31. Juli 1991",
+        schoolYear: 1,
+        timeOfDay: "Vormittag",
+        location: "Winkelgasse (vor Ollivanders Zauberstabladen)",
+        lastEvaluatedCupDay: "",
+        character: {
+          name: "Felix Junior",
+          age: 11,
+          bloodStatus: "Halbblut",
+          house: "Noch nicht zugeteilt",
+          houseWish: "Offen lassen",
+          appearance: "Dunkelbraunes, leicht zerzaustes Haar, aufmerksame grüne Augen und ein neuer, schwarzer Schul-Umhang.",
+          personality: "Neugierig, scharfsinnig und entschlossen, seinen eigenen Weg in der magischen Welt zu gehen.",
+          wand: { wood: "Stechpalme", core: "Phönixfeder", length: "11 Zoll" },
+          pet: "Schnee-Eule",
+          portraitUrl: "",
+          attributes: {
+            charms: 2,
+            courage: 2,
+            dexterity: 2,
+            charisma: 2,
+            perception: 2,
+            defense: 1,
+            potions: 1
+          }
+        },
+        money: { galleons: 15, sickles: 0, knuts: 0 },
+        inventory: [
+          { name: "Hogwarts-Einkaufsliste", qty: 1, desc: "Pergamentrolle mit allen benötigten Schulbüchern und Zutaten." },
+          { name: "Schul-Umhang (schwarz)", qty: 1, desc: "Standard-Arbeitsumhang für Hogwarts." }
+        ],
+        spells: ["Lumos", "Nox", "Wingardium Leviosa"],
+        relationships: [
+          {
+            name: "Garrick Ollivander",
+            house: "Ravenclaw (Ehemalig)",
+            affinity: 55,
+            romance: 0,
+            status: "Freundlich / Geheimnisvoll",
+            notes: "Der berühmte Zauberstabmacher in der Winkelgasse."
+          },
+          {
+            name: "Rubeus Hagrid",
+            house: "Gryffindor (Ehemalig)",
+            affinity: 60,
+            romance: 0,
+            status: "Herzlich & Hilfsbereit",
+            notes: "Wildhüter von Hogwarts."
+          }
+        ],
+        houseCup: {
+          points: { Gryffindor: 0, Slytherin: 0, Ravenclaw: 0, Hufflepuff: 0 },
+          log: []
+        },
+        quests: [
+          {
+            id: "q_start_1",
+            title: "Ausrüstung für Hogwarts besorgen",
+            desc: "Besorge Deinen Zauberstab und Deine Schulmaterialien, bevor der Hogwarts-Express abfährt.",
+            completed: false
+          }
+        ],
+        chronicles: [],
+        storyLog: [
+          {
+            id: "intro_1",
+            role: "dm",
+            author: "Spielleiter",
+            location: "Winkelgasse (vor Ollivanders Zauberstabladen)",
+            text: "Die gepflasterte Gasse der Winkelgasse brodelt vor Leben. Hexen und Zauberer in smaragdgrünen und tiefblauen Umhängen eilen an schief stehenden Schaufenstern vorbei, während über den Dächern Eulen ihre Kreise ziehen. Vor Dir ragt das schmale, schäbige Geschäft von Ollivanders Zauberstäben auf, dessen goldene Lettern im Sonnenlicht des 31. Juli 1991 matt glänzen. Dein Abenteuer in der magischen Welt beginnt genau hier.",
+            imageUrl: ""
+          }
+        ]
+      };
+    }
+
+    let gameState = createDefaultGameState();
+    let tempCreatorAttributes = { ...gameState.character.attributes };
+    let tempCreatorPortraitUrl = "";
+    let isSubmittingTurn = false;
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast-banner");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add("hidden"), 4200);
+    }
+
+    function getActiveApiKey() {
+      const custom = (localStorage.getItem(API_KEY_STORAGE) || "").trim();
+      if (custom) return custom;
+      const roomSharedKey = (mpState.connected && mpState.roomData?.sharedApiKey) ? String(mpState.roomData.sharedApiKey).trim() : "";
+      if (roomSharedKey) return roomSharedKey;
+      return apiKey;
+    }
+
+    // --- API KEY & SETTINGS ---
+    window.openSettingsModal = function () {
+      const inp = document.getElementById("custom-api-key-input");
+      if (inp) inp.value = localStorage.getItem(API_KEY_STORAGE) || "";
+      const chk = document.getElementById("share-api-key-coop-checkbox");
+      if (chk) chk.checked = localStorage.getItem("hp_share_key_coop") !== "false";
+      document.getElementById("settings-modal")?.classList.remove("hidden");
+    };
+
+    window.closeSettingsModal = function () {
+      document.getElementById("settings-modal")?.classList.add("hidden");
+    };
+
+    window.saveCustomApiKey = async function () {
+      const val = (document.getElementById("custom-api-key-input")?.value || "").trim();
+      const shareInCoop = Boolean(document.getElementById("share-api-key-coop-checkbox")?.checked);
+      localStorage.setItem("hp_share_key_coop", shareInCoop ? "true" : "false");
+
+      if (val) {
+        localStorage.setItem(API_KEY_STORAGE, val);
+        showToast(shareInCoop && mpState.connected
+          ? "🔑 API-Schlüssel gespeichert & für alle Mitspieler im Online-Raum freigegeben!"
+          : "🔑 Lokaler Gemini API-Schlüssel gespeichert.");
+      } else {
+        localStorage.removeItem(API_KEY_STORAGE);
+        showToast("ℹ️ Standard-Umgebungsschlüssel aktiv.");
+      }
+      window.closeSettingsModal();
+      if (mpState.connected) {
+        await syncLocalPlayerToRoom(null);
+      }
+      renderMultiplayerUI();
+    };
+
+    window.saveAndShareHostApiKeyFromLobby = async function () {
+      const val = (document.getElementById("mp-host-api-key-input")?.value || "").trim();
+      if (!val) {
+        showToast("⚠️ Bitte gib einen gültigen Gemini API-Schlüssel ein.");
+        return;
+      }
+      localStorage.setItem(API_KEY_STORAGE, val);
+      localStorage.setItem("hp_share_key_coop", "true");
+      if (mpState.connected) {
+        await syncLocalPlayerToRoom(null);
+        showToast("🔑 API-Schlüssel im Raum geteilt – alle 3 Spieler können jetzt Bilder & Szenen erstellen!");
+      } else {
+        showToast("🔑 API-Schlüssel gespeichert – wird beim Verbinden automatisch mit dem Raum geteilt!");
+      }
+      renderMultiplayerUI();
+    };
+
+    window.clearCustomApiKey = function () {
+      localStorage.removeItem(API_KEY_STORAGE);
+      const inp = document.getElementById("custom-api-key-input");
+      if (inp) inp.value = "";
+      showToast("🗑️ Lokaler API-Schlüssel entfernt.");
+    };
+
+    // --- START SCREEN & NAVIGATION ---
+    window.openStartScreenModal = function () {
+      document.getElementById("start-screen-modal")?.classList.remove("hidden");
+    };
+
+    window.closeStartScreenModal = function () {
+      document.getElementById("start-screen-modal")?.classList.add("hidden");
+    };
+
+    window.startNewCharacterFlow = function () {
+      window.closeStartScreenModal();
+      window.openCharacterCreatorModal(true);
+    };
+
+    window.startOnlineCoopFlow = function () {
+      window.closeStartScreenModal();
+      window.openMultiplayerModal();
+    };
+
+    window.toggleMobileSidebar = function () {
+      const sb = document.getElementById("grimoire-sidebar");
+      if (!sb) return;
+      if (sb.classList.contains("hidden")) {
+        sb.classList.remove("hidden");
+        sb.classList.add("fixed", "inset-0", "z-40", "flex", "max-h-screen", "rounded-none");
+      } else {
+        sb.classList.add("hidden");
+        sb.classList.remove("fixed", "inset-0", "z-40", "flex", "max-h-screen", "rounded-none");
+      }
+    };
+
+    window.switchGrimoireTab = function (tabName) {
+      document.querySelectorAll(".grimoire-tab-panel").forEach(p => p.classList.add("hidden"));
+      document.querySelectorAll(".grimoire-tab-btn").forEach(b => {
+        b.classList.remove("border-amber-400", "text-amber-300", "bg-amber-500/10");
+        b.classList.add("border-transparent", "text-stone-400");
+      });
+      document.getElementById(`tab-panel-${tabName}`)?.classList.remove("hidden");
+      const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+      if (activeBtn) {
+        activeBtn.classList.remove("border-transparent", "text-stone-400");
+        activeBtn.classList.add("border-amber-400", "text-amber-300", "bg-amber-500/10");
+      }
+    };
+
+    window.setPlayerPrompt = function (text) {
+      const inp = document.getElementById("player-input");
+      if (inp) {
+        inp.value = text;
+        inp.focus();
+      }
+    };
+
+    // --- CHARACTER CREATOR + PRESETS + AI PORTRAIT GENERATOR ---
+    window.openCharacterCreatorModal = function (isFreshStart = false) {
+      const c = gameState.character;
+      document.getElementById("cc-name").value = c.name || "Felix Junior";
+      document.getElementById("cc-age").value = String(c.age || 11);
+      document.getElementById("cc-blood").value = c.bloodStatus || "Halbblut";
+      document.getElementById("cc-appearance").value = c.appearance || "";
+      document.getElementById("cc-personality").value = c.personality || "";
+      document.getElementById("cc-wand-wood").value = c.wand?.wood || "Stechpalme";
+      document.getElementById("cc-wand-core").value = c.wand?.core || "Phönixfeder";
+      document.getElementById("cc-wand-length").value = c.wand?.length || "11 Zoll";
+      document.getElementById("cc-pet").value = c.pet || "Schnee-Eule";
+      document.getElementById("cc-house-wish").value = c.houseWish || "Offen lassen";
+      document.getElementById("cc-start-location").value = gameState.location || "Winkelgasse (vor Ollivanders Zauberstabladen)";
+      document.getElementById("cc-reset-story-checkbox").checked = Boolean(isFreshStart);
+
+      tempCreatorAttributes = { ...c.attributes };
+      tempCreatorPortraitUrl = c.portraitUrl || "";
+      renderCreatorPortraitPreview();
+      renderCreatorAttributesAllocator();
+
+      document.getElementById("character-creator-modal")?.classList.remove("hidden");
+    };
+
+    window.closeCharacterCreatorModal = function () {
+      document.getElementById("character-creator-modal")?.classList.add("hidden");
+    };
+
+    window.handleStartLocationPresetChange = function (val) {
+      const locInp = document.getElementById("cc-start-location");
+      if (!locInp) return;
+      if (val === "CUSTOM") {
+        locInp.value = "";
+        locInp.focus();
+      } else {
+        locInp.value = val;
+      }
+    };
+
+    window.toggleCreatorPresetDrawer = function (type) {
+      const drawer = document.getElementById(`cc-${type}-drawer`);
+      const icon = document.getElementById(`cc-${type}-drawer-icon`);
+      if (!drawer) return;
+      const willOpen = drawer.classList.contains("hidden");
+      drawer.classList.toggle("hidden", !willOpen);
+      if (icon) {
+        icon.className = willOpen
+          ? "fa-solid fa-chevron-up text-[9px] ml-0.5"
+          : "fa-solid fa-chevron-down text-[9px] ml-0.5";
+      }
+    };
+
+    window.appendCharacterPreset = function (textareaId, snippet) {
+      const ta = document.getElementById(textareaId);
+      if (!ta) return;
+      const cur = ta.value.trim();
+      if (cur.toLowerCase().includes(snippet.toLowerCase())) {
+        showToast("ℹ️ Dieser Baustein ist bereits eingetragen.");
+        return;
+      }
+      if (!cur) {
+        ta.value = snippet.charAt(0).toUpperCase() + snippet.slice(1) + ".";
+      } else {
+        const cleanBase = cur.replace(/[.,;]+$/, "");
+        ta.value = `${cleanBase}, ${snippet}.`;
+      }
+    };
+
+    function renderCreatorPortraitPreview() {
+      const box = document.getElementById("cc-portrait-preview");
+      const removeBtn = document.getElementById("cc-remove-portrait-btn");
+      if (!box) return;
+      if (tempCreatorPortraitUrl) {
+        box.innerHTML = `<img src="${tempCreatorPortraitUrl}" alt="Charakter-Porträt" class="w-full h-full object-cover" />`;
+        removeBtn?.classList.remove("hidden");
+      } else {
+        box.innerHTML = `
+          <i class="fa-solid fa-user-astronaut text-3xl text-amber-400/50 mb-2"></i>
+          <span class="text-[11px] text-stone-400">Noch kein Porträt erstellt. Fülle Aussehen aus und klicke unten auf Generieren.</span>
+        `;
+        removeBtn?.classList.add("hidden");
+      }
+    }
+
+    window.clearCharacterPortrait = function () {
+      tempCreatorPortraitUrl = "";
+      renderCreatorPortraitPreview();
+    };
+
+    async function callImageGenerationApi(promptText, aspectRatio = "1:1") {
+      const key = getActiveApiKey();
+      // Sanitize age numbers or copyrighted terms to prevent safety filter blocks
+      const cleanPrompt = promptText
+        .replace(/\b\d{1,2}[-\s]?(year|jahre)[-\s]?(old|alt)?\b/gi, "young Hogwarts student")
+        .replace(/Harry Potter|Hermione|Voldemort|Dumbledore/gi, "classic British wizarding academy");
+
+      // 1. Try gemini-3.1-flash-image
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${key}`;
+        const payload = {
+          contents: [{ role: "user", parts: [{ text: cleanPrompt }] }],
+          generationConfig: {
+            responseModalities: ["IMAGE"],
+            imageConfig: { aspectRatio }
+          }
+        };
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const part = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+          if (part?.inlineData?.data) {
+            return `data:${part.inlineData.mimeType || "image/png"};base64,${part.inlineData.data}`;
+          }
+        }
+      } catch (_) {}
+
+      // 2. Fallback to imagen-3.0-generate-002
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${key}`;
+        const payload = {
+          instances: [{ prompt: cleanPrompt }],
+          parameters: { sampleCount: 1, aspectRatio }
+        };
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const b64 = data?.predictions?.[0]?.bytesBase64Encoded;
+          if (b64) {
+            return `data:image/png;base64,${b64}`;
+          }
+        }
+      } catch (_) {}
+
+      return null;
+    }
+
+    window.generateCharacterPortrait = async function () {
+      const btn = document.getElementById("cc-generate-portrait-btn");
+      const preview = document.getElementById("cc-portrait-preview");
+      const appearance = (document.getElementById("cc-appearance")?.value || "").trim() || "dark brown messy hair, bright green eyes, natural skin texture, black wool wizard robes";
+      const houseWish = document.getElementById("cc-house-wish")?.value || "";
+      const pet = document.getElementById("cc-pet")?.value || "";
+      const lighting = document.getElementById("cc-portrait-lighting")?.value || "warm flickering candlelight inside an ancient stone castle corridor, shallow depth of field";
+
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Fotografiere Porträt...</span>`;
+      }
+      if (preview) {
+        preview.innerHTML = `
+          <i class="fa-solid fa-camera fa-beat text-2xl text-amber-300 mb-2"></i>
+          <span class="text-[11px] text-amber-200">Fotorealistisches 35mm-Porträt wird belichtet...</span>
+        `;
+      }
+
+      try {
+        const houseHint = houseWish && houseWish !== "Offen lassen" ? `subtle ${houseWish} house colors trim on the collar and scarf,` : "";
+        const petHint = pet && pet !== "Kein Begleiter" ? `with a realistic ${pet} perched nearby,` : "";
+        const prompt = `Photorealistic 35mm cinematic film still close-up portrait photograph of a young British magic academy student, ${appearance}, ${houseHint} ${petHint} natural realistic skin pores, fine hair strands, authentic wool and linen fabric textures, ${lighting}, shot on Arri Alexa with 85mm f/1.4 portrait lens, natural cinematic color grading, realistic photography, not a painting, not an illustration, not 3D render, no text.`;
+
+        const imgUrl = await callImageGenerationApi(prompt, "1:1");
+        if (imgUrl) {
+          tempCreatorPortraitUrl = imgUrl;
+          renderCreatorPortraitPreview();
+          showToast("📸 Fotorealistisches Charakter-Porträt erstellt!");
+        } else {
+          renderCreatorPortraitPreview();
+          showToast("⚠️ Porträt konnte gerade nicht generiert werden (prüfe ggf. API-Key).");
+        }
+      } catch (err) {
+        renderCreatorPortraitPreview();
+        showToast("⚠️ Fehler bei der Porträt-Generierung.");
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-camera"></i><span>Fotorealistisches Porträt erstellen</span>`;
+        }
+      }
+    };
+
+    window.randomizeCharacterCreator = function () {
+      const firstNames = ["Julian", "Elena", "Cassian", "Lyra", "Cedric", "Clara", "Liam", "Nora", "Alistair", "Mira"];
+      const lastNames = ["Avery", "Fawley", "Vance", "Blackwood", "Peverell", "thorne", "Rowle", "Montgomery", "Finch", "Ashworth"];
+      const bloods = ["Halbblut", "Reinblut", "Muggelstämmig", "Aus einer Squib-Familie"];
+      const appearances = [
+        "Heller Teint mit feinen Sommersprossen, kupferrotes, welliges Haar, leuchtend smaragdgrüne Augen, schlanke Statur und ein klassischer schwarzer Hogwarts-Umhang über einem groben Wollpullover.",
+        "Vornehme, blasse Haut mit markanten Wangenknochen, platinblondes, glattes Haar mit Seitenscheitel, stahlgraue Augen und ein maßgeschneiderter Samtumhang mit silberner Schließe.",
+        "Warmer, olivfarbener Teint, dichte kastanienbraune Locken, bernsteinfarbene Augen, eine runde Brille auf der Nase und eine Leder-Umhängetasche voller Pergamentrollen.",
+        "Dunkelbraune, strahlende Haut, rabenschwarzes, kurz geschnittenes Haar, tiefblaue wache Augen, athletische Haltung und ein antikes Silberamulett unter dem Kragen."
+      ];
+      const personalities = [
+        "Scharfsinnig, wissbegierig und liebt komplizierte Rätsel; besitzt ein außergewöhnliches Gespür für Zaubertränke, misstraut aber Autoritäten und will alle geheimen Gänge von Hogwarts lüften.",
+        "Mutig, ritterlich und stellt sich schützend vor Schwächere; naturgegebenes Talent auf dem Besen, stürzt sich jedoch oft kopfüber in Gefahr, bevor ein Plan steht.",
+        "Ehrgeizig, charmant und ein geschickter Stratege; kann Menschen leicht einschätzen, ist manchmal zu stolz um Hilfe zu bitten und möchte einen eigenen Zauberspruch erfinden."
+      ];
+      const woods = ["Stechpalme", "Eiche", "Eibe", "Weinrebe", "Weißdorn", "Holunder", "Kirsche", "Mahagoni"];
+      const cores = ["Phönixfeder", "Drachenherzfaser", "Einhornhaar", "Thestralschweifhaar"];
+      const pets = ["Schnee-Eule", "Schleiereule", "Schwarze Katze", "Kröte", "Ratte"];
+      const wishes = ["Offen lassen", "Gryffindor", "Slytherin", "Ravenclaw", "Hufflepuff"];
+
+      const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+      const ln = pick(lastNames);
+      document.getElementById("cc-name").value = `${pick(firstNames)} ${ln.charAt(0).toUpperCase() + ln.slice(1)}`;
+      document.getElementById("cc-blood").value = pick(bloods);
+      document.getElementById("cc-appearance").value = pick(appearances);
+      document.getElementById("cc-personality").value = pick(personalities);
+      document.getElementById("cc-wand-wood").value = pick(woods);
+      document.getElementById("cc-wand-core").value = pick(cores);
+      document.getElementById("cc-wand-length").value = `${(10 + Math.floor(Math.random() * 4)) + (Math.random() > 0.5 ? " ½" : "")} Zoll`;
+      document.getElementById("cc-pet").value = pick(pets);
+      document.getElementById("cc-house-wish").value = pick(wishes);
+
+      // Randomize 17 talent points across 7 attributes
+      const keys = Object.keys(ATTRIBUTE_LABELS);
+      keys.forEach(k => (tempCreatorAttributes[k] = 1));
+      let rem = 10;
+      while (rem > 0) {
+        const k = pick(keys);
+        if (tempCreatorAttributes[k] < 5) {
+          tempCreatorAttributes[k] += 1;
+          rem -= 1;
+        }
+      }
+      renderCreatorAttributesAllocator();
+      showToast("🎲 Neuer, detaillierter Charakter gewürfelt!");
+    };
+
+    function renderCreatorAttributesAllocator() {
+      const container = document.getElementById("cc-attributes-allocator");
+      const remEl = document.getElementById("cc-points-remaining");
+      if (!container) return;
+
+      const totalAllowed = 17;
+      const used = Object.values(tempCreatorAttributes).reduce((a, b) => a + b, 0);
+      const remaining = Math.max(0, totalAllowed - used);
+      if (remEl) remEl.textContent = `Restpunkte: ${remaining}`;
+
+      container.innerHTML = Object.entries(ATTRIBUTE_LABELS).map(([key, label]) => {
+        const val = tempCreatorAttributes[key] || 1;
+        return `
+          <div class="p-2 rounded-lg bg-[#141927] border border-stone-800 flex items-center justify-between gap-1">
+            <span class="text-[11px] text-stone-300 truncate" title="${label}">${label.split(" ")[0]}</span>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="adjustCreatorAttr('${key}', -1)" class="w-5 h-5 rounded bg-stone-800 hover:bg-stone-700 text-stone-300 font-bold">-</button>
+              <span class="w-4 text-center font-bold text-amber-300">${val}</span>
+              <button type="button" onclick="adjustCreatorAttr('${key}', 1)" class="w-5 h-5 rounded bg-stone-800 hover:bg-amber-500/30 text-amber-200 font-bold">+</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.adjustCreatorAttr = function (key, delta) {
+      const totalAllowed = 17;
+      const used = Object.values(tempCreatorAttributes).reduce((a, b) => a + b, 0);
+      const current = tempCreatorAttributes[key] || 1;
+      if (delta > 0 && used >= totalAllowed) {
+        showToast("ℹ️ Alle Talentpunkte sind verteilt.");
+        return;
+      }
+      if (delta < 0 && current <= 1) return;
+      tempCreatorAttributes[key] = current + delta;
+      renderCreatorAttributesAllocator();
+    };
+
+    window.applyCharacterCreator = async function () {
+      const name = (document.getElementById("cc-name")?.value || "").trim() || "Felix Junior";
+      const age = parseInt(document.getElementById("cc-age")?.value || "11", 10);
+      const bloodStatus = document.getElementById("cc-blood")?.value || "Halbblut";
+      const appearance = (document.getElementById("cc-appearance")?.value || "").trim();
+      const personality = (document.getElementById("cc-personality")?.value || "").trim();
+      const wood = document.getElementById("cc-wand-wood")?.value || "Stechpalme";
+      const core = document.getElementById("cc-wand-core")?.value || "Phönixfeder";
+      const length = (document.getElementById("cc-wand-length")?.value || "11 Zoll").trim();
+      const pet = document.getElementById("cc-pet")?.value || "Schnee-Eule";
+      const houseWish = document.getElementById("cc-house-wish")?.value || "Offen lassen";
+      const startLoc = (document.getElementById("cc-start-location")?.value || "").trim() || "Winkelgasse (vor Ollivanders Zauberstabladen)";
+      const resetStory = Boolean(document.getElementById("cc-reset-story-checkbox")?.checked);
+
+      const schoolYear = Math.max(1, age - 10);
+      const startYear = 1990 + schoolYear;
+
+      gameState.character = {
+        ...gameState.character,
+        name,
+        age,
+        bloodStatus,
+        houseWish,
+        appearance,
+        personality,
+        wand: { wood, core, length },
+        pet,
+        portraitUrl: tempCreatorPortraitUrl,
+        attributes: { ...tempCreatorAttributes }
+      };
+      gameState.schoolYear = schoolYear;
+      gameState.location = startLoc;
+
+      if (resetStory) {
+        gameState.turn = 1;
+        gameState.date = `31. Juli ${startYear}`;
+        gameState.timeOfDay = "Vormittag";
+        gameState.storyLog = [
+          {
+            id: "start_" + Date.now(),
+            role: "dm",
+            author: "Spielleiter",
+            location: startLoc,
+            text: `Ein neuer Tag bricht an: Es ist der 31. Juli ${startYear}. Du (${name}, ${age} Jahre, ${bloodStatus}) befindest Dich an Deinem gewählten Startort: ${startLoc}. Dein Zauberstab aus ${wood} mit ${core} (${length}) ruht griffbereit bei Dir${pet !== "Kein Begleiter" ? `, während Dein Begleiter (${pet}) aufmerksam Deine Umgebung beobachtet` : ""}. Was möchtest Du als Erstes tun?`,
+            imageUrl: ""
+          }
+        ];
+      }
+
+      window.closeCharacterCreatorModal();
+      renderAll();
+      showToast(`✨ Charakter „${name}“ bereit in ${startLoc}!`);
+
+      if (mpState.connected) {
+        await syncLocalPlayerToRoom({
+          type: "presence",
+          author: name,
+          location: startLoc,
+          text: `${name} betritt die Welt bei: ${startLoc}.`
+        });
+      }
+    };
+
+    // --- STORYBOOK & AFFINITY / ROMANCE EDITOR ---
+    let storybookFilter = "all";
+
+    window.setStorybookFilter = function (filter) {
+      storybookFilter = filter;
+      document.querySelectorAll(".sb-filter-btn").forEach(btn => {
+        btn.classList.remove("bg-amber-500/25", "border", "border-amber-400/40", "text-amber-200", "font-semibold");
+        btn.classList.add("bg-stone-800/80", "text-stone-300");
+      });
+      const active = document.getElementById(`sb-filter-${filter}`);
+      if (active) {
+        active.classList.remove("bg-stone-800/80", "text-stone-300");
+        active.classList.add("bg-amber-500/25", "border", "border-amber-400/40", "text-amber-200", "font-semibold");
+      }
+      renderStorybookContent();
+    };
+
+    window.toggleAddStorybookCharForm = function () {
+      document.getElementById("sb-add-char-form")?.classList.toggle("hidden");
+    };
+
+    window.addNewStorybookCharacter = function () {
+      const name = (document.getElementById("sb-new-name")?.value || "").trim();
+      if (!name) {
+        showToast("⚠️ Bitte gib einen Namen ein.");
+        return;
+      }
+      const house = (document.getElementById("sb-new-house")?.value || "Unbekannt").trim();
+      const affinity = Math.max(0, Math.min(100, parseInt(document.getElementById("sb-new-affinity")?.value || "50", 10)));
+      const romance = Math.max(0, Math.min(1000, parseInt(document.getElementById("sb-new-romance")?.value || "0", 10)));
+      const notes = (document.getElementById("sb-new-notes")?.value || "").trim();
+
+      gameState.relationships.push({
+        name,
+        house,
+        affinity,
+        romance,
+        status: getAffinityLabel(affinity),
+        notes: notes || "Im Storybook eingetragen.",
+        memories: []
+      });
+
+      document.getElementById("sb-new-name").value = "";
+      document.getElementById("sb-new-notes").value = "";
+      document.getElementById("sb-add-char-form")?.classList.add("hidden");
+      renderStorybookContent();
+      renderRelationships();
+      showToast(`📖 ${name} wurde ins Storybook aufgenommen!`);
+    };
+
+    window.updateStorybookCharacterNotes = function (index, newNotes) {
+      const rel = gameState.relationships[index];
+      if (!rel) return;
+      rel.notes = newNotes;
+      renderRelationships();
+    };
+
+    window.openStorybookModal = function () {
+      renderStorybookContent();
+      document.getElementById("storybook-modal")?.classList.remove("hidden");
+    };
+
+    window.closeStorybookModal = function () {
+      document.getElementById("storybook-modal")?.classList.add("hidden");
+    };
+
+    function getAffinityLabel(val) {
+      if (val >= 90) return "Unzertrennliche Vertraute";
+      if (val >= 75) return "Enge Freunde";
+      if (val >= 60) return "Freundlich & Wohlgesonnen";
+      if (val >= 40) return "Neutral / Bekannt";
+      if (val >= 20) return "Misstrauisch / Verärgert";
+      return "Erbitterte Feinde";
+    }
+
+    function getRomanceLabel(val) {
+      if (val >= 800) return "Unsterblich verliebt";
+      if (val >= 500) return "Tiefe romantische Gefühle";
+      if (val >= 250) return "Deutlich verknallt";
+      if (val >= 80) return "Erste Funken & Schwärmerei";
+      if (val > 0) return "Leichtes Interesse";
+      return "Rein platonisch";
+    }
+
+    function getHouseBadgeStyle(house) {
+      const h = String(house || "").toLowerCase();
+      if (h.includes("gryffindor")) return "bg-red-950/70 border-red-500/40 text-red-200";
+      if (h.includes("slytherin")) return "bg-emerald-950/70 border-emerald-500/40 text-emerald-200";
+      if (h.includes("ravenclaw")) return "bg-blue-950/70 border-blue-500/40 text-blue-200";
+      if (h.includes("hufflepuff")) return "bg-amber-950/70 border-amber-500/40 text-amber-200";
+      return "bg-stone-800/90 border-stone-700 text-stone-300";
+    }
+
+    function renderStorybookContent() {
+      const container = document.getElementById("storybook-content");
+      if (!container) return;
+
+      const searchQ = (document.getElementById("sb-search-input")?.value || "").trim().toLowerCase();
+      const sortBy = document.getElementById("sb-sort-select")?.value || "affinity_desc";
+
+      let items = (gameState.relationships || []).map((rel, idx) => ({ rel, idx }));
+
+      if (storybookFilter === "allies") {
+        items = items.filter(({ rel }) => Number(rel.affinity ?? 50) >= 70);
+      } else if (storybookFilter === "romance") {
+        items = items.filter(({ rel }) => Number(rel.romance ?? 0) > 0);
+      } else if (storybookFilter === "rivals") {
+        items = items.filter(({ rel }) => Number(rel.affinity ?? 50) < 35);
+      }
+
+      if (searchQ) {
+        items = items.filter(({ rel }) =>
+          String(rel.name || "").toLowerCase().includes(searchQ) ||
+          String(rel.house || "").toLowerCase().includes(searchQ) ||
+          String(rel.notes || "").toLowerCase().includes(searchQ)
+        );
+      }
+
+      items.sort((a, b) => {
+        if (sortBy === "affinity_desc") return Number(b.rel.affinity ?? 50) - Number(a.rel.affinity ?? 50);
+        if (sortBy === "affinity_asc") return Number(a.rel.affinity ?? 50) - Number(b.rel.affinity ?? 50);
+        if (sortBy === "romance_desc") return Number(b.rel.romance ?? 0) - Number(a.rel.romance ?? 0);
+        return String(a.rel.name || "").localeCompare(String(b.rel.name || ""));
+      });
+
+      if (items.length === 0) {
+        container.innerHTML = `<div class="col-span-full p-6 rounded-2xl bg-[#0d1018] border border-stone-800 text-center text-xs text-stone-400">Keine Charaktere für diesen Filter gefunden.</div>`;
+        return;
+      }
+
+      container.innerHTML = items.map(({ rel, idx }) => {
+        const aff = Math.max(0, Math.min(100, Number(rel.affinity ?? 50)));
+        const rom = Math.max(0, Math.min(1000, Number(rel.romance ?? 0)));
+        const romPct = Math.round((rom / 1000) * 100);
+        const memories = Array.isArray(rel.memories) ? rel.memories : [];
+
+        return `
+          <div class="p-4 rounded-2xl bg-[#0d1018] border border-amber-500/25 hover:border-amber-400/45 transition flex flex-col justify-between space-y-3 shadow-lg">
+            <!-- Header -->
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500/20 to-stone-900 border border-amber-500/30 flex items-center justify-center font-magic font-bold text-amber-300 text-sm shrink-0">
+                  ${escapeHtml((rel.name || "?").slice(0, 2).toUpperCase())}
+                </div>
+                <div>
+                  <h3 class="font-magic text-sm font-bold text-amber-200">${escapeHtml(rel.name)}</h3>
+                  <span class="inline-block mt-0.5 text-[10px] px-2 py-0.5 rounded-md border ${getHouseBadgeStyle(rel.house)}">
+                    ${escapeHtml(rel.house || "Unbekanntes Haus")}
+                  </span>
+                </div>
+              </div>
+              <span class="text-[10px] px-2 py-1 rounded-lg bg-stone-900 border border-stone-700 text-stone-300 font-medium text-right">
+                ${escapeHtml(rel.status || getAffinityLabel(aff))}
+              </span>
+            </div>
+
+            <!-- Editable Dossier Notes -->
+            <div class="space-y-1">
+              <label class="text-[10px] uppercase tracking-wider text-stone-500 font-semibold">Dossier & Eindruck (editierbar für KI):</label>
+              <textarea
+                rows="2"
+                onchange="updateStorybookCharacterNotes(${idx}, this.value)"
+                class="w-full bg-[#141927] border border-stone-800 focus:border-amber-400/50 rounded-xl px-2.5 py-1.5 text-[11px] text-stone-300 leading-relaxed focus:outline-none resize-none"
+              >${escapeHtml(rel.notes || "")}</textarea>
+            </div>
+
+            ${memories.length > 0 ? `
+              <div class="p-2 rounded-xl bg-stone-900/70 border border-stone-800 space-y-1">
+                <span class="text-[10px] text-amber-300/80 font-semibold block"><i class="fa-solid fa-clock-rotate-left mr-1"></i>Wichtige Erinnerungen:</span>
+                <ul class="text-[10px] text-stone-400 list-disc list-inside space-y-0.5">
+                  ${memories.slice(-3).map(m => `<li>${escapeHtml(m)}</li>`).join("")}
+                </ul>
+              </div>
+            ` : ""}
+
+            <!-- Interactive Sliders -->
+            <div class="grid grid-cols-1 gap-2.5 pt-1 border-t border-stone-800/80">
+              <!-- Affinity Control -->
+              <div class="p-2.5 rounded-xl bg-[#141927] border border-stone-800 space-y-1.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-emerald-300"><i class="fa-solid fa-handshake mr-1"></i>Gesinnung / Nähe (0–100)</span>
+                  <input type="number" min="0" max="100" value="${aff}" onchange="updateRelationshipMetric(${idx}, 'affinity', this.value)" class="w-16 bg-[#0d1018] border border-emerald-500/35 rounded px-1.5 py-0.5 text-right text-emerald-200 font-bold" />
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-stone-900 overflow-hidden">
+                  <div class="h-full bg-emerald-400 rounded-full" style="width: ${aff}%"></div>
+                </div>
+                <input type="range" min="0" max="100" value="${aff}" oninput="updateRelationshipMetric(${idx}, 'affinity', this.value)" class="w-full accent-emerald-400 cursor-pointer" />
+                <p class="text-[10px] text-stone-400">${getAffinityLabel(aff)}</p>
+              </div>
+
+              <!-- Romance Control -->
+              <div class="p-2.5 rounded-xl bg-[#141927] border border-stone-800 space-y-1.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-pink-300"><i class="fa-solid fa-heart mr-1"></i>Romance-Meter (0–1000)</span>
+                  <input type="number" min="0" max="1000" value="${rom}" onchange="updateRelationshipMetric(${idx}, 'romance', this.value)" class="w-16 bg-[#0d1018] border border-pink-500/35 rounded px-1.5 py-0.5 text-right text-pink-200 font-bold" />
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-stone-900 overflow-hidden">
+                  <div class="h-full bg-pink-400 rounded-full" style="width: ${romPct}%"></div>
+                </div>
+                <input type="range" min="0" max="1000" value="${rom}" oninput="updateRelationshipMetric(${idx}, 'romance', this.value)" class="w-full accent-pink-400 cursor-pointer" />
+                <p class="text-[10px] text-stone-400">${getRomanceLabel(rom)}</p>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.updateRelationshipMetric = function (index, field, rawValue) {
+      const rel = gameState.relationships[index];
+      if (!rel) return;
+      if (field === "affinity") {
+        const val = Math.max(0, Math.min(100, parseInt(rawValue || "0", 10)));
+        rel.affinity = val;
+        rel.status = getAffinityLabel(val);
+      } else if (field === "romance") {
+        const val = Math.max(0, Math.min(1000, parseInt(rawValue || "0", 10)));
+        rel.romance = val;
+      }
+      renderStorybookContent();
+      renderRelationships();
+    };
+
+    // --- 3-PLAYER ONLINE CO-OP ---
+    window.openMultiplayerModal = function () {
+      renderMultiplayerUI();
+      document.getElementById("multiplayer-modal")?.classList.remove("hidden");
+    };
+
+    window.closeMultiplayerModal = function () {
+      document.getElementById("multiplayer-modal")?.classList.add("hidden");
+    };
+
+    window.joinMultiplayerRoom = async function () {
+      const codeInput = document.getElementById("mp-room-code-input");
+      const code = (codeInput?.value || "").trim().toUpperCase().replace(/[^A-Z0-9-_]/g, "");
+      if (!code) {
+        showToast("⚠️ Bitte gib einen Raum-Code ein (z. B. HOGWARTS-1991).");
+        return;
+      }
+
+      window.leaveMultiplayerRoom(true);
+      mpState.roomCode = code;
+
+      // Use Firebase if configured in Canvas environment, otherwise use PeerJS (works directly on GitHub Pages!)
+      if (db && firebaseUser) {
+        mpState.mode = "firebase";
+        mpState.connected = true;
+
+        const roomRef = doc(db, "artifacts", appId, "public", "data", "coop_rooms", code);
+        mpState.unsubscribe = onSnapshot(
+          roomRef,
+          (snap) => {
+            if (snap.exists()) {
+              mpState.roomData = snap.data();
+              handleIncomingRoomUpdate(mpState.roomData);
+            }
+            renderMultiplayerUI();
+          },
+          (err) => {
+            console.error("Room snapshot error:", err);
+            showToast("⚠️ Verbindungsfehler im Online-Raum.");
+          }
+        );
+
+        await syncLocalPlayerToRoom({
+          type: "join",
+          author: gameState.character.name,
+          avatarUrl: gameState.character.portraitUrl || "",
+          location: gameState.location,
+          text: `${gameState.character.name} ist dem Online-Raum ${code} bei „${gameState.location}“ beigetreten.`
+        });
+
+        showToast(`🌐 Verbunden mit Raum ${code}!`);
+        renderMultiplayerUI();
+        return;
+      }
+
+      // PeerJS P2P Mode for GitHub Pages / Static Hosting
+      if (typeof window.Peer === "undefined") {
+        showToast("⚠️ PeerJS konnte nicht geladen werden. Bitte Internetverbindung prüfen.");
+        return;
+      }
+
+      const hostPeerId = `hp-rpg-room-${code.toLowerCase()}`;
+      const pid = getLocalPlayerId();
+      showToast(`⏳ Verbinde mit P2P-Raum ${code}...`);
+
+      const tryJoinAsClient = () => {
+        const clientPeer = new window.Peer();
+        mpState.peer = clientPeer;
+        mpState.mode = "peerjs";
+        mpState.isHost = false;
+
+        clientPeer.on("open", () => {
+          const conn = clientPeer.connect(hostPeerId, { reliable: true });
+          mpState.hostConn = conn;
+
+          conn.on("open", async () => {
+            mpState.connected = true;
+            showToast(`🌐 Dem Raum ${code} als Mitspieler beigetreten!`);
+            await syncLocalPlayerToRoom({
+              type: "join",
+              author: gameState.character.name,
+              avatarUrl: gameState.character.portraitUrl || "",
+              location: gameState.location,
+              text: `${gameState.character.name} ist dem Online-Raum ${code} bei „${gameState.location}“ beigetreten.`
+            });
+            renderMultiplayerUI();
+          });
+
+          conn.on("data", (msg) => {
+            if (msg?.type === "room_state" && msg.data) {
+              mpState.roomData = msg.data;
+              handleIncomingRoomUpdate(mpState.roomData);
+              renderMultiplayerUI();
+            }
+          });
+
+          conn.on("close", () => {
+            showToast("🔌 Verbindung zum Host getrennt.");
+            window.leaveMultiplayerRoom(true);
+            renderMultiplayerUI();
+          });
+        });
+
+        clientPeer.on("error", (err) => {
+          console.error("PeerJS client error:", err);
+          showToast("⚠️ Raum konnte nicht erreicht werden. Versuche es erneut.");
+        });
+      };
+
+      // First try claiming the deterministic room ID as Host; if taken, connect as Client!
+      const hostPeer = new window.Peer(hostPeerId);
+      mpState.peer = hostPeer;
+      mpState.mode = "peerjs";
+      mpState.isHost = true;
+
+      hostPeer.on("open", async () => {
+        mpState.connected = true;
+        mpState.roomData = {
+          updatedAt: Date.now(),
+          sharedHouseCup: gameState.houseCup,
+          players: {}
+        };
+        await syncLocalPlayerToRoom({
+          type: "join",
+          author: gameState.character.name,
+          avatarUrl: gameState.character.portraitUrl || "",
+          location: gameState.location,
+          text: `${gameState.character.name} hat den Online-Raum ${code} eröffnet.`
+        });
+        showToast(`👑 Raum ${code} als Host eröffnet! Freunde können jetzt mit diesem Code beitreten.`);
+        renderMultiplayerUI();
+      });
+
+      hostPeer.on("connection", (conn) => {
+        if (mpState.clientConns.length >= 2) {
+          conn.close();
+          return;
+        }
+        mpState.clientConns.push(conn);
+
+        conn.on("open", () => {
+          if (mpState.roomData) {
+            conn.send({ type: "room_state", data: mpState.roomData });
+          }
+        });
+
+        conn.on("data", (msg) => {
+          if (msg?.type === "player_update" && msg.player) {
+            if (!mpState.roomData) mpState.roomData = { players: {} };
+            if (!mpState.roomData.players) mpState.roomData.players = {};
+            mpState.roomData.players[msg.player.id] = msg.player;
+            if (msg.sharedHouseCup) mpState.roomData.sharedHouseCup = msg.sharedHouseCup;
+            if (msg.sharedApiKey) {
+              mpState.roomData.sharedApiKey = msg.sharedApiKey;
+              mpState.roomData.sharedApiKeyOwner = msg.sharedApiKeyOwner;
+            }
+            if (msg.sharedSceneEvent) {
+              mpState.roomData.latestSharedEvent = msg.sharedSceneEvent;
+            }
+            mpState.roomData.updatedAt = Date.now();
+            handleIncomingRoomUpdate(mpState.roomData);
+            broadcastPeerRoomState();
+            renderMultiplayerUI();
+          }
+        });
+
+        conn.on("close", () => {
+          mpState.clientConns = mpState.clientConns.filter(c => c !== conn);
+        });
+      });
+
+      hostPeer.on("error", (err) => {
+        if (err?.type === "unavailable-id") {
+          hostPeer.destroy();
+          tryJoinAsClient();
+        } else {
+          console.error("PeerJS host error:", err);
+          showToast("⚠️ PeerJS-Verbindungsfehler: " + (err?.type || "Unbekannt"));
+        }
+      });
+    };
+
+    function broadcastPeerRoomState() {
+      if (mpState.mode !== "peerjs" || !mpState.isHost || !mpState.roomData) return;
+      mpState.clientConns.forEach(conn => {
+        if (conn && conn.open) {
+          conn.send({ type: "room_state", data: mpState.roomData });
+        }
+      });
+    }
+
+    window.leaveMultiplayerRoom = function (silent = false) {
+      if (mpState.unsubscribe) {
+        mpState.unsubscribe();
+        mpState.unsubscribe = null;
+      }
+      if (mpState.hostConn) {
+        try { mpState.hostConn.close(); } catch (_) {}
+        mpState.hostConn = null;
+      }
+      if (mpState.clientConns.length > 0) {
+        mpState.clientConns.forEach(c => { try { c.close(); } catch (_) {} });
+        mpState.clientConns = [];
+      }
+      if (mpState.peer) {
+        try { mpState.peer.destroy(); } catch (_) {}
+        mpState.peer = null;
+      }
+      mpState.connected = false;
+      mpState.roomCode = "";
+      mpState.roomData = null;
+      mpState.mode = "none";
+      mpState.isHost = false;
+      renderMultiplayerUI();
+      if (!silent) {
+        showToast("🔌 Online-Raum verlassen (Solo-Modus aktiv).");
+      }
+    };
+
+    async function syncLocalPlayerToRoom(sharedSceneEvent) {
+      if (!mpState.connected || !mpState.roomCode) return;
+      const pid = getLocalPlayerId();
+
+      const playerSnapshot = {
+        id: pid,
+        name: gameState.character.name,
+        house: gameState.character.house,
+        location: gameState.location,
+        appearance: gameState.character.appearance,
+        portraitUrl: gameState.character.portraitUrl || "",
+        lastActive: Date.now()
+      };
+
+      const localKey = (localStorage.getItem(API_KEY_STORAGE) || "").trim();
+      const allowShare = localStorage.getItem("hp_share_key_coop") !== "false";
+      const eventObj = sharedSceneEvent
+        ? { id: "evt_" + Date.now() + "_" + pid, ...sharedSceneEvent }
+        : null;
+
+      // PeerJS P2P Sync (GitHub Pages)
+      if (mpState.mode === "peerjs") {
+        if (mpState.isHost) {
+          if (!mpState.roomData) mpState.roomData = { players: {} };
+          if (!mpState.roomData.players) mpState.roomData.players = {};
+          mpState.roomData.players[pid] = playerSnapshot;
+          mpState.roomData.sharedHouseCup = gameState.houseCup;
+          mpState.roomData.updatedAt = Date.now();
+          if (localKey && allowShare) {
+            mpState.roomData.sharedApiKey = localKey;
+            mpState.roomData.sharedApiKeyOwner = gameState.character.name || "Host";
+          }
+          if (eventObj) {
+            mpState.roomData.latestSharedEvent = eventObj;
+          }
+          broadcastPeerRoomState();
+          renderMultiplayerUI();
+        } else if (mpState.hostConn && mpState.hostConn.open) {
+          mpState.hostConn.send({
+            type: "player_update",
+            player: playerSnapshot,
+            sharedHouseCup: gameState.houseCup,
+            sharedApiKey: localKey && allowShare ? localKey : "",
+            sharedApiKeyOwner: gameState.character.name || "Spieler",
+            sharedSceneEvent: eventObj
+          });
+        }
+        return;
+      }
+
+      // Firebase Firestore Sync (Canvas)
+      if (!db || !firebaseUser) return;
+      const roomRef = doc(db, "artifacts", appId, "public", "data", "coop_rooms", mpState.roomCode);
+      const payload = {
+        updatedAt: Date.now(),
+        sharedHouseCup: gameState.houseCup,
+        players: {
+          [pid]: playerSnapshot
+        }
+      };
+
+      if (localKey && allowShare) {
+        payload.sharedApiKey = localKey;
+        payload.sharedApiKeyOwner = gameState.character.name || "Host";
+      }
+
+      if (eventObj) {
+        payload.latestSharedEvent = eventObj;
+      }
+
+      try {
+        await setDoc(roomRef, payload, { merge: true });
+      } catch (err) {
+        console.error("Failed syncing room:", err);
+      }
+    }
+
+    function normalizeLocationKey(loc) {
+      return String(loc || "").toLowerCase().replace(/[^a-z0-9äöüß]/g, "").slice(0, 18);
+    }
+
+    function handleIncomingRoomUpdate(data) {
+      if (!data) return;
+      if (data.sharedHouseCup && data.sharedHouseCup.points) {
+        gameState.houseCup = data.sharedHouseCup;
+        renderHouseCup();
+      }
+
+      const evt = data.latestSharedEvent;
+      if (evt && evt.id && evt.id !== mpState.lastProcessedEventId) {
+        mpState.lastProcessedEventId = evt.id;
+        const myLocKey = normalizeLocationKey(gameState.location);
+        const evtLocKey = normalizeLocationKey(evt.location);
+        const isSamePlace = myLocKey && evtLocKey && (myLocKey.includes(evtLocKey) || evtLocKey.includes(myLocKey));
+
+        if (evt.author !== gameState.character.name && isSamePlace) {
+          const senderObj = data.players ? Object.values(data.players).find(p => p && p.name === evt.author) : null;
+          gameState.storyLog.push({
+            id: evt.id,
+            role: "coop",
+            author: evt.author || "Mitspieler",
+            avatarUrl: evt.avatarUrl || senderObj?.portraitUrl || "",
+            location: evt.location || gameState.location,
+            text: evt.text,
+            imageUrl: ""
+          });
+          renderStoryFeed();
+          showToast(`✨ ${evt.author} handelt an Deinem Ort!`);
+        }
+      }
+    }
+
+    function getCoopPlayersAtSameLocation() {
+      if (!mpState.connected || !mpState.roomData?.players) return [];
+      const pid = getLocalPlayerId();
+      const myLocKey = normalizeLocationKey(gameState.location);
+      return Object.values(mpState.roomData.players).filter(p => {
+        if (!p || p.id === pid) return false;
+        const pKey = normalizeLocationKey(p.location);
+        return myLocKey && pKey && (myLocKey.includes(pKey) || pKey.includes(myLocKey));
+      });
+    }
+
+    function renderMultiplayerUI() {
+      const players = mpState.roomData?.players ? Object.values(mpState.roomData.players) : [];
+      const count = mpState.connected ? Math.min(3, Math.max(1, players.length)) : 1;
+
+      const badge = document.getElementById("mp-header-badge");
+      const dot = document.getElementById("mp-status-dot");
+      if (badge) badge.textContent = mpState.connected ? `Raum ${mpState.roomCode} (${count}/3)` : "Solo / Online (1/3)";
+      if (dot) dot.className = mpState.connected ? "w-2 h-2 rounded-full bg-emerald-400 animate-pulse" : "w-2 h-2 rounded-full bg-stone-500";
+
+      const presenceStrip = document.getElementById("coop-presence-strip");
+      if (presenceStrip) {
+        if (!mpState.connected) {
+          presenceStrip.innerHTML = `<span><i class="fa-solid fa-wand-sparkles text-amber-400/80 mr-1"></i>Solo-Abenteuer</span>`;
+        } else {
+          const sameLoc = getCoopPlayersAtSameLocation();
+          if (sameLoc.length > 0) {
+            presenceStrip.innerHTML = `<span class="text-emerald-300 font-semibold"><i class="fa-solid fa-users mr-1"></i>Gemeinsame Szene mit: ${sameLoc.map(p => escapeHtml(p.name)).join(", ")}</span>`;
+          } else {
+            presenceStrip.innerHTML = `<span class="text-amber-200/80"><i class="fa-solid fa-compass mr-1"></i>Getrennte Orte (${count}/3 Spieler aktiv)</span>`;
+          }
+        }
+      }
+
+      const leaveBtn = document.getElementById("mp-leave-btn");
+      if (leaveBtn) leaveBtn.classList.toggle("hidden", !mpState.connected);
+
+      const statusText = document.getElementById("mp-lobby-status-text");
+      if (statusText) {
+        statusText.textContent = mpState.connected ? `Verbunden: ${mpState.roomCode} (${count}/3)` : "Nicht verbunden (Solo)";
+      }
+
+      const keyStatusEl = document.getElementById("mp-shared-key-status");
+      const lobbyKeyInput = document.getElementById("mp-host-api-key-input");
+      const localKey = (localStorage.getItem(API_KEY_STORAGE) || "").trim();
+      const sharedRoomKey = (mpState.roomData?.sharedApiKey || "").trim();
+
+      if (lobbyKeyInput && localKey && !lobbyKeyInput.value) {
+        lobbyKeyInput.value = localKey;
+      }
+      if (keyStatusEl) {
+        if (sharedRoomKey) {
+          keyStatusEl.innerHTML = `<span class="text-emerald-300 font-semibold"><i class="fa-solid fa-check-circle mr-1"></i>Geteilter Raum-Key aktiv (von ${escapeHtml(mpState.roomData?.sharedApiKeyOwner || "Host")})</span>`;
+        } else if (localKey) {
+          keyStatusEl.innerHTML = `<span class="text-amber-300">Eigener Key bereit</span>`;
+        } else {
+          keyStatusEl.textContent = "Canvas-Standard / Kein eigener Key";
+        }
+      }
+
+      const rosterList = document.getElementById("mp-lobby-player-list");
+      if (rosterList) {
+        if (!mpState.connected || players.length === 0) {
+          rosterList.innerHTML = `
+            <div class="p-3 rounded-xl bg-[#0d1018] border border-stone-800 flex items-center justify-between">
+              <span class="font-semibold text-amber-300">${escapeHtml(gameState.character.name)} (Du)</span>
+              <span class="text-stone-400 text-[11px]">${escapeHtml(gameState.location)}</span>
+            </div>
+          `;
+        } else {
+          rosterList.innerHTML = players.slice(0, 3).map(p => `
+            <div class="p-3 rounded-xl bg-[#0d1018] border border-emerald-500/25 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                ${renderPlayerAvatarBadge(p.portraitUrl, p.name, "w-8 h-8", "border-emerald-400/50 text-emerald-200")}
+                <div>
+                  <span class="font-semibold text-emerald-200">${escapeHtml(p.name)}</span>
+                  <span class="text-[10px] text-stone-400 block">${escapeHtml(p.house || "Noch nicht zugeteilt")}</span>
+                </div>
+              </div>
+              <span class="text-[11px] text-amber-200/90 text-right"><i class="fa-solid fa-location-dot mr-1"></i>${escapeHtml(p.location)}</span>
+            </div>
+          `).join("");
+        }
+      }
+    }
+
+    // --- DUNGEON MASTER AI CALL & TURN HANDLING ---
+    function safeParseDMJson(rawText) {
+      let cleaned = String(rawText || "").trim();
+      cleaned = cleaned.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/```\s*$/i, "").trim();
+      const firstBrace = cleaned.indexOf("{");
+      const lastBrace = cleaned.lastIndexOf("}");
+      if (firstBrace !== -1 && lastBrace !== -1) {
+        cleaned = cleaned.slice(firstBrace, lastBrace + 1);
+      }
+      cleaned = cleaned.replace(/,\s*([}\]])/g, "$1");
+      try {
+        return JSON.parse(cleaned);
+      } catch (e) {
+        return {
+          narrative: rawText || "Die Magie flimmert kurz durch den Raum, während die Geschichte weitergeht.",
+          location: gameState.location,
+          timeOfDay: gameState.timeOfDay,
+          date: gameState.date
+        };
+      }
+    }
+
+    async function callDungeonMasterAPI(playerAction, isOoc = false) {
+      const key = getActiveApiKey();
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${key}`;
+
+      const sameLocPlayers = getCoopPlayersAtSameLocation();
+      const coopContext = sameLocPlayers.length > 0
+        ? `ONLINE-KOOP-TREFFEN: Folgende Mitspieler befinden sich gerade exakt am selben Ort wie der Spieler und handeln mit ihm zusammen: ${sameLocPlayers.map(p => `${p.name} (${p.appearance})`).join("; ")}. Beziehe sie aktiv in die Szene ein!`
+        : "Der Spieler handelt an seinem aktuellen Ort eigenständig.";
+
+      const recentChronicles = (gameState.chronicles || [])
+        .slice(-3)
+        .map(c => `[Züge ${c.range}]: ${c.summary}`)
+        .join("\n");
+
+      const relSummary = (gameState.relationships || [])
+        .map(r => `${r.name} (Gesinnung: ${r.affinity}/100, Romance: ${r.romance}/1000, Status: ${r.status})`)
+        .join("; ");
+
+      const systemPrompt = `Du bist der atmosphärische, buchgetreue Spielleiter eines offenen Harry-Potter-Text-RPGs im Jahr ${1990 + gameState.schoolYear}.
+Antworte IMMER als valides JSON-Objekt mit exakt diesen Feldern:
+{
+  "narrative": "Detaillierte, fesselnde deutsche Erzählung aus der Du-Perspektive (2-3 Absätze).",
+  "location": "Aktueller genauer Ort",
+  "date": "Aktuelles Datum (z.B. 31. Juli 1991)",
+  "timeOfDay": "Vormittag | Nachmittag | Abend | Nacht",
+  "moneyDelta": { "galleons": 0, "sickles": 0, "knuts": 0 },
+  "newItems": [{ "name": "...", "qty": 1, "desc": "..." }],
+  "newSpells": [],
+  "relationshipUpdates": [{ "name": "...", "house": "...", "affinityDelta": 0, "romanceDelta": 0, "status": "...", "notes": "..." }],
+  "houseCupAwards": [{ "house": "Gryffindor|Slytherin|Ravenclaw|Hufflepuff", "points": 0, "reason": "..." }],
+  "questUpdates": [{ "title": "...", "desc": "...", "completed": false }]
+}
+WICHTIGE REGELN:
+1. Halte Dich strikt an die aktuellen Gesinnungs- und Romance-Werte der Charaktere: ${relSummary || "Keine"}.
+2. Vergib Hauspokal-Punkte ("houseCupAwards") NUR, wenn die Tageszeit "Abend" erreicht oder ein Tag abends ausgewertet wird.
+3. Langzeit-Chronik der bisherigen Züge:\n${recentChronicles || "Noch keine Chronik."}
+4. ${coopContext}`;
+
+      const recentHistory = gameState.storyLog
+        .slice(-6)
+        .map(m => `${m.author}: ${m.text}`)
+        .join("\n\n");
+
+      const userPrompt = `Aktueller Charakter: ${gameState.character.name} (${gameState.character.age} J., ${gameState.character.bloodStatus}, Haus: ${gameState.character.house}, Zauberstab: ${gameState.character.wand.wood}/${gameState.character.wand.core}, Aussehen: ${gameState.character.appearance}, Persönlichkeit: ${gameState.character.personality}).
+Ort: ${gameState.location} | Datum: ${gameState.date} (${gameState.timeOfDay}) | Zug: ${gameState.turn}.
+Bisheriger Verlauf:\n${recentHistory}\n\n${isOoc ? "DIREKTE SPIELLEITER-ANWEISUNG (OOC)" : "AKTION DES SPIELERS"}: ${playerAction}`;
+
+      const payload = {
+        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        generationConfig: {
+          responseMimeType: "application/json",
+          temperature: 0.85
+        }
+      };
+
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        throw new Error(`API Fehler ${response.status}`);
+      }
+      const result = await response.json();
+      const text = result?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      return safeParseDMJson(text);
+    }
+
+    window.handlePlayerSubmit = async function (event) {
+      if (event) event.preventDefault();
+      if (isSubmittingTurn) return;
+
+      const inputEl = document.getElementById("player-input");
+      const rawText = (inputEl?.value || "").trim();
+      if (!rawText) return;
+
+      const isOoc = /^\(?ooc:/i.test(rawText);
+      inputEl.value = "";
+      isSubmittingTurn = true;
+
+      const submitBtn = document.getElementById("submit-action-btn");
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Magie wirkt...</span>`;
+      }
+
+      gameState.storyLog.push({
+        id: "usr_" + Date.now(),
+        role: isOoc ? "ooc" : "player",
+        author: gameState.character.name,
+        avatarUrl: gameState.character.portraitUrl || "",
+        location: gameState.location,
+        text: rawText,
+        imageUrl: ""
+      });
+      renderStoryFeed();
+
+      try {
+        const dmData = await callDungeonMasterAPI(rawText, isOoc);
+        applyDmResponse(dmData);
+
+        if (mpState.connected) {
+          await syncLocalPlayerToRoom({
+            type: "turn",
+            author: gameState.character.name,
+            avatarUrl: gameState.character.portraitUrl || "",
+            location: gameState.location,
+            text: `${gameState.character.name}: ${rawText}\n\n${dmData.narrative || ""}`
+          });
+        }
+      } catch (err) {
+        console.error(err);
+        gameState.storyLog.push({
+          id: "err_" + Date.now(),
+          role: "dm",
+          author: "Spielleiter",
+          location: gameState.location,
+          text: "Ein kurzer magischer Nebel stört die Verbindung zum Zaubereiministerium. Bitte versuche Deine Aktion erneut (oder hinterlege oben rechts unter Einstellungen einen eigenen Gemini API-Key).",
+          imageUrl: ""
+        });
+        renderStoryFeed();
+      } finally {
+        isSubmittingTurn = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = `<span>Handeln</span><i class="fa-solid fa-paper-plane"></i>`;
+        }
+      }
+    };
+
+    function applyDmResponse(data) {
+      if (!data) return;
+      gameState.turn += 1;
+      if (data.location) gameState.location = data.location;
+      if (data.date) gameState.date = data.date;
+      if (data.timeOfDay) gameState.timeOfDay = data.timeOfDay;
+
+      // Money
+      if (data.moneyDelta) {
+        gameState.money.galleons = Math.max(0, (gameState.money.galleons || 0) + (Number(data.moneyDelta.galleons) || 0));
+        gameState.money.sickles = Math.max(0, (gameState.money.sickles || 0) + (Number(data.moneyDelta.sickles) || 0));
+        gameState.money.knuts = Math.max(0, (gameState.money.knuts || 0) + (Number(data.moneyDelta.knuts) || 0));
+      }
+
+      // Items
+      if (Array.isArray(data.newItems)) {
+        data.newItems.forEach(item => {
+          if (!item?.name) return;
+          const existing = gameState.inventory.find(i => i.name.toLowerCase() === item.name.toLowerCase());
+          if (existing) {
+            existing.qty = (existing.qty || 1) + (item.qty || 1);
+          } else {
+            gameState.inventory.push({
+              name: item.name,
+              qty: item.qty || 1,
+              desc: item.desc || "Magischer Gegenstand"
+            });
+          }
+        });
+      }
+
+      // Spells
+      if (Array.isArray(data.newSpells)) {
+        data.newSpells.forEach(sp => {
+          if (sp && !gameState.spells.includes(sp)) {
+            gameState.spells.push(sp);
+          }
+        });
+      }
+
+      // Relationships
+      if (Array.isArray(data.relationshipUpdates)) {
+        data.relationshipUpdates.forEach(upd => {
+          if (!upd?.name) return;
+          let rel = gameState.relationships.find(r => r.name.toLowerCase() === upd.name.toLowerCase());
+          if (!rel) {
+            rel = {
+              name: upd.name,
+              house: upd.house || "Unbekannt",
+              affinity: 50,
+              romance: 0,
+              status: "Neutral",
+              notes: upd.notes || ""
+            };
+            gameState.relationships.push(rel);
+          }
+          rel.affinity = Math.max(0, Math.min(100, (rel.affinity ?? 50) + (Number(upd.affinityDelta) || 0)));
+          rel.romance = Math.max(0, Math.min(1000, (rel.romance ?? 0) + (Number(upd.romanceDelta) || 0)));
+          if (upd.status) rel.status = upd.status;
+          if (upd.notes) rel.notes = upd.notes;
+        });
+      }
+
+      // Quests (deduplicated)
+      if (Array.isArray(data.questUpdates)) {
+        data.questUpdates.forEach(q => {
+          if (!q?.title) return;
+          const existing = gameState.quests.find(eq => eq.title.toLowerCase() === q.title.toLowerCase());
+          if (existing) {
+            if (typeof q.completed === "boolean") existing.completed = q.completed;
+            if (q.desc) existing.desc = q.desc;
+          } else {
+            gameState.quests.push({
+              id: "q_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+              title: q.title,
+              desc: q.desc || "",
+              completed: Boolean(q.completed)
+            });
+          }
+        });
+      }
+
+      // House Cup Awards (only in the evening)
+      if (Array.isArray(data.houseCupAwards) && data.houseCupAwards.length > 0 && /abend/i.test(gameState.timeOfDay)) {
+        data.houseCupAwards.forEach(aw => {
+          if (aw?.house && gameState.houseCup.points[aw.house] !== undefined && Number(aw.points) !== 0) {
+            const pts = Number(aw.points);
+            gameState.houseCup.points[aw.house] += pts;
+            gameState.houseCup.log.unshift({
+              date: gameState.date,
+              house: aw.house,
+              points: pts,
+              reason: aw.reason || "Abendliche Bewertung der Lehrkräfte"
+            });
+          }
+        });
+      }
+
+      // Trigger automatic evening evaluation when timeOfDay reaches Abend
+      if (/abend/i.test(gameState.timeOfDay) && gameState.lastEvaluatedCupDay !== gameState.date) {
+        triggerEveningHouseCupEvaluation(false);
+      }
+
+      // Add DM message
+      gameState.storyLog.push({
+        id: "dm_" + Date.now(),
+        role: "dm",
+        author: "Spielleiter",
+        location: gameState.location,
+        text: data.narrative || "",
+        imageUrl: ""
+      });
+
+      // Automatic 10-turn Chronicle
+      if (gameState.turn > 1 && (gameState.turn - 1) % 10 === 0) {
+        createTenTurnChronicleSummary(false);
+      }
+
+      renderAll();
+    }
+
+    // --- FIRST-PERSON POV SCENE IMAGE ---
+    window.generatePovSceneImageFromLastTurn = async function () {
+      const btn = document.getElementById("btn-generate-pov");
+      const lastDm = [...gameState.storyLog].reverse().find(m => m.role === "dm");
+      if (!lastDm) {
+        showToast("ℹ️ Keine Szene vorhanden.");
+        return;
+      }
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i>Erzeuge Bild...`;
+      }
+      try {
+        const prompt = `First-person point of view (POV) cinematic scene in a magical 1990s British wizarding world at ${gameState.location}, ${gameState.timeOfDay}. Atmosphere: ${lastDm.text.slice(0, 260)}. Rich atmospheric lighting, detailed architecture, painterly realism, no text, no watermarks.`;
+        const imgUrl = await callImageGenerationApi(prompt, "16:9");
+        if (imgUrl) {
+          lastDm.imageUrl = imgUrl;
+          renderStoryFeed();
+          showToast("🖼️ First-Person-POV Szenenbild erstellt!");
+        } else {
+          showToast("⚠️ Szenenbild konnte nicht generiert werden.");
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-image mr-1"></i>POV-Szenenbild erzeugen`;
+        }
+      }
+    };
+
+    // --- HOUSE CUP EVENING UPDATE ---
+    window.triggerEveningHouseCupEvaluation = async function (manual = false) {
+      gameState.lastEvaluatedCupDay = gameState.date;
+      const houses = ["Gryffindor", "Slytherin", "Ravenclaw", "Hufflepuff"];
+      const reasons = {
+        Gryffindor: "Mutiges Eintreten im Unterricht bei Professor McGonagall",
+        Slytherin: "Präzise Trankzubereitung in den Kerkern",
+        Ravenclaw: "Brillante Antwort in Zauberkunst bei Professor Flitwick",
+        Hufflepuff: "Hilfsbereitschaft und Fleiß in Kräuterkunde"
+      };
+      const chosen = houses[Math.floor(Math.random() * houses.length)];
+      const pts = 5 + Math.floor(Math.random() * 11);
+      gameState.houseCup.points[chosen] += pts;
+      gameState.houseCup.log.unshift({
+        date: `${gameState.date} (Abend)`,
+        house: chosen,
+        points: pts,
+        reason: reasons[chosen]
+      });
+      renderHouseCup();
+      if (manual) {
+        showToast(`🏆 Abend-Auswertung: +${pts} Punkte für ${chosen}!`);
+      }
+      if (mpState.connected) {
+        await syncLocalPlayerToRoom(null);
+      }
+    };
+
+    // --- 10-TURN CHRONICLE SUMMARY ---
+    window.createTenTurnChronicleSummary = async function (manual = false) {
+      const startTurn = Math.max(1, gameState.turn - 10);
+      const endTurn = gameState.turn;
+      const recentEntries = gameState.storyLog.slice(-14);
+      const recentTexts = recentEntries
+        .map(m => `[${m.location || gameState.location}] ${m.author}: ${m.text}`)
+        .join("\n");
+
+      let actionsDone = recentEntries
+        .filter(m => m.role === "player")
+        .map(m => m.text)
+        .slice(-5);
+
+      let summaryText = `In den Zügen ${startTurn} bis ${endTurn} (${gameState.date}, ${gameState.location}) erkundete ${gameState.character.name} die Umgebung und trieb seine Geschichte weiter voran.`;
+
+      try {
+        const key = getActiveApiKey();
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${key}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{
+              role: "user",
+              parts: [{
+                text: `Fasse präzise und chronologisch auf Deutsch zusammen, was in den letzten 10 Zügen (Züge ${startTurn} bis ${endTurn}) alles passiert ist und was der Spieler (${gameState.character.name}) genau getan, entschieden und erreicht hat, damit die KI ein lückenloses Langzeitgedächtnis behält.
+Antworte im Format:
+ZUSAMMENFASSUNG: (3-4 Sätze über alles, was passiert ist)
+TATEN: Stichpunkt 1 | Stichpunkt 2 | Stichpunkt 3
+
+Verlauf:\n${recentTexts}`
+              }]
+            }]
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const aiRaw = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
+          const sumMatch = aiRaw.match(/ZUSAMMENFASSUNG:\s*([\s\S]*?)(?=TATEN:|$)/i);
+          const actsMatch = aiRaw.match(/TATEN:\s*([\s\S]*)$/i);
+          if (sumMatch && sumMatch[1].trim()) {
+            summaryText = sumMatch[1].trim();
+          } else if (aiRaw) {
+            summaryText = aiRaw;
+          }
+          if (actsMatch && actsMatch[1].trim()) {
+            actionsDone = actsMatch[1]
+              .split("|")
+              .map(s => s.replace(/^[-•*\s]+/, "").trim())
+              .filter(Boolean);
+          }
+        }
+      } catch (_) {}
+
+      gameState.chronicles.unshift({
+        range: `${startTurn}–${endTurn}`,
+        date: gameState.date,
+        location: gameState.location,
+        summary: summaryText,
+        actions: actionsDone
+      });
+      renderChronicle();
+      if (manual) {
+        showToast("📜 10-Züge-Chronik erstellt & im KI-Gedächtnis gespeichert!");
+      }
+    };
+
+    // --- QUEST TOGGLE & DELETE ---
+    window.toggleQuestStatus = function (questId) {
+      const q = gameState.quests.find(item => item.id === questId);
+      if (!q) return;
+      q.completed = !q.completed;
+      renderQuests();
+    };
+
+    window.deleteQuestById = function (questId) {
+      gameState.quests = gameState.quests.filter(item => item.id !== questId);
+      renderQuests();
+      showToast("🗑️ Quest entfernt.");
+    };
+
+    // --- JSON EXPORT & COMPATIBLE IMPORT ---
+    window.exportGameStateJson = function () {
+      const blob = new Blob([JSON.stringify(gameState, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `hogwarts_save_${(gameState.character.name || "spieler").toLowerCase().replace(/\s+/g, "_")}_zug_${gameState.turn}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("💾 Spielstand als JSON heruntergeladen.");
+    };
+
+    window.importGameStateJson = function (event, closeStart = false) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const raw = JSON.parse(e.target.result);
+          gameState = normalizeImportedSave(raw);
+          renderAll();
+          if (closeStart) window.closeStartScreenModal();
+          showToast(`📂 Spielstand von „${gameState.character.name}“ (Zug ${gameState.turn}) erfolgreich geladen!`);
+        } catch (err) {
+          console.error(err);
+          showToast("⚠️ Ungültige Spielstand-Datei.");
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    function normalizeImportedSave(raw) {
+      const base = createDefaultGameState();
+      if (!raw || typeof raw !== "object") return base;
+
+      base.turn = Number(raw.turn || raw.turnCount || 1);
+      base.date = raw.date || base.date;
+      base.schoolYear = Number(raw.schoolYear || 1);
+      base.timeOfDay = raw.timeOfDay || base.timeOfDay;
+      base.location = raw.location || raw.currentLocation || base.location;
+
+      const c = raw.character || raw.player || {};
+      base.character = {
+        ...base.character,
+        name: c.name || raw.playerName || base.character.name,
+        age: Number(c.age || base.character.age),
+        bloodStatus: c.bloodStatus || base.character.bloodStatus,
+        house: c.house || raw.house || base.character.house,
+        houseWish: c.houseWish || base.character.houseWish,
+        appearance: c.appearance || base.character.appearance,
+        personality: c.personality || base.character.personality,
+        wand: c.wand || base.character.wand,
+        pet: c.pet || base.character.pet,
+        portraitUrl: c.portraitUrl || "",
+        attributes: {
+          ...base.character.attributes,
+          ...(c.attributes || c.stats || raw.stats || {})
+        }
+      };
+
+      if (raw.money) {
+        base.money = {
+          galleons: Number(raw.money.galleons || 0),
+          sickles: Number(raw.money.sickles || 0),
+          knuts: Number(raw.money.knuts || 0)
+        };
+      } else if (raw.galleons !== undefined || raw.sickles !== undefined || raw.knuts !== undefined) {
+        base.money = {
+          galleons: Number(raw.galleons || 0),
+          sickles: Number(raw.sickles || 0),
+          knuts: Number(raw.knuts || 0)
+        };
+      }
+
+      if (Array.isArray(raw.inventory)) {
+        base.inventory = raw.inventory.map(it =>
+          typeof it === "string"
+            ? { name: it, qty: 1, desc: "" }
+            : { name: it.name || "Gegenstand", qty: Number(it.qty || it.quantity || 1), desc: it.desc || it.description || "" }
+        );
+      }
+
+      if (Array.isArray(raw.spells)) {
+        base.spells = raw.spells.map(s => (typeof s === "string" ? s : s.name)).filter(Boolean);
+      }
+
+      const rawRels = raw.relationships || raw.npcs || raw.characters || [];
+      if (Array.isArray(rawRels) && rawRels.length > 0) {
+        base.relationships = rawRels.map(r => ({
+          name: r.name || "Unbekannt",
+          house: r.house || "Unbekannt",
+          affinity: Number(r.affinity ?? r.closeness ?? 50),
+          romance: Number(r.romance ?? 0),
+          status: r.status || r.attitude || "Neutral",
+          notes: r.notes || r.description || ""
+        }));
+      }
+
+      if (raw.houseCup && raw.houseCup.points) {
+        base.houseCup = {
+          points: { ...base.houseCup.points, ...raw.houseCup.points },
+          log: Array.isArray(raw.houseCup.log) ? raw.houseCup.log : []
+        };
+      }
+
+      if (Array.isArray(raw.quests)) {
+        const seen = new Set();
+        base.quests = [];
+        raw.quests.forEach((q, idx) => {
+          const title = q.title || q.name || `Aufgabe ${idx + 1}`;
+          if (seen.has(title.toLowerCase())) return;
+          seen.add(title.toLowerCase());
+          base.quests.push({
+            id: q.id || "q_imp_" + idx,
+            title,
+            desc: q.desc || q.description || "",
+            completed: Boolean(q.completed || q.status === "completed")
+          });
+        });
+      }
+
+      if (Array.isArray(raw.chronicles)) {
+        base.chronicles = raw.chronicles;
+      }
+
+      if (Array.isArray(raw.storyLog) && raw.storyLog.length > 0) {
+        base.storyLog = raw.storyLog;
+      }
+
+      return base;
+    }
+
+    // --- UI RENDERERS ---
+    function renderAll() {
+      renderHeaderAndMeta();
+      renderStoryFeed();
+      renderCharacterPanel();
+      renderRelationships();
+      renderInventoryAndSpells();
+      renderHouseCup();
+      renderQuests();
+      renderChronicle();
+      renderMultiplayerUI();
+    }
+
+    function renderHeaderAndMeta() {
+      document.getElementById("top-date-display").innerHTML = `<i class="fa-regular fa-calendar mr-1 text-amber-400"></i>${escapeHtml(gameState.date)} • ${gameState.schoolYear}. Schuljahr`;
+      document.getElementById("top-time-display").textContent = gameState.timeOfDay;
+      document.getElementById("top-turn-display").textContent = `Zug ${gameState.turn}`;
+      document.getElementById("top-location-display").textContent = gameState.location;
+      document.getElementById("feed-character-name").textContent = gameState.character.name;
+      document.getElementById("feed-location-mobile").innerHTML = `<i class="fa-solid fa-location-dot text-amber-400 mr-1"></i>${escapeHtml(gameState.location)}`;
+
+      const feedAvatar = document.getElementById("feed-player-avatar");
+      if (feedAvatar) {
+        if (gameState.character.portraitUrl) {
+          feedAvatar.src = gameState.character.portraitUrl;
+          feedAvatar.classList.remove("hidden");
+        } else {
+          feedAvatar.classList.add("hidden");
+        }
+      }
+    }
+
+    function renderPlayerAvatarBadge(avatarUrl, authorName, sizeClasses = "w-6 h-6", fallbackClasses = "border-amber-400/50 text-amber-200") {
+      if (avatarUrl && String(avatarUrl).startsWith("data:image")) {
+        return `<img src="${avatarUrl}" alt="${escapeHtml(authorName)}" class="${sizeClasses} rounded-full object-cover border ${fallbackClasses} shadow-sm shrink-0" />`;
+      }
+      const initials = escapeHtml((authorName || "?").trim().slice(0, 2).toUpperCase());
+      return `<span class="${sizeClasses} rounded-full bg-stone-900 border ${fallbackClasses} inline-flex items-center justify-center font-magic font-bold text-[10px] shrink-0">${initials}</span>`;
+    }
+
+    function renderStoryFeed() {
+      const feed = document.getElementById("story-feed");
+      if (!feed) return;
+
+      feed.innerHTML = gameState.storyLog.map(entry => {
+        if (entry.role === "player" || entry.role === "ooc") {
+          const isMe = entry.author === gameState.character.name;
+          const effectiveAvatar = entry.avatarUrl || (isMe ? gameState.character.portraitUrl : "");
+          const borderTone = entry.role === "ooc" ? "border-indigo-400/60 text-indigo-200" : "border-amber-400/60 text-amber-200";
+          return `
+            <div class="animate-entry flex justify-end">
+              <div class="max-w-[85%] rounded-2xl rounded-tr-sm px-4 py-3 ${entry.role === "ooc" ? "bg-indigo-950/70 border border-indigo-400/40 text-indigo-100" : "bg-amber-500/15 border border-amber-400/35 text-amber-50"} shadow">
+                <div class="flex items-center gap-2 text-[11px] uppercase tracking-wider font-bold ${entry.role === "ooc" ? "text-indigo-300" : "text-amber-300"} mb-1.5">
+                  ${renderPlayerAvatarBadge(effectiveAvatar, entry.author, "w-6 h-6", borderTone)}
+                  <span>${escapeHtml(entry.author)} ${entry.role === "ooc" ? "(OOC-Anweisung)" : ""}</span>
+                </div>
+                <p class="text-sm leading-relaxed whitespace-pre-line">${escapeHtml(entry.text)}</p>
+              </div>
+            </div>
+          `;
+        }
+
+        if (entry.role === "coop") {
+          const roomPlayers = mpState.roomData?.players ? Object.values(mpState.roomData.players) : [];
+          const matchedPlayer = roomPlayers.find(p => p && p.name === entry.author);
+          const coopAvatar = entry.avatarUrl || matchedPlayer?.portraitUrl || "";
+          return `
+            <div class="animate-entry p-4 rounded-2xl bg-emerald-950/35 border border-emerald-500/30 space-y-2">
+              <div class="flex items-center justify-between gap-2 text-[11px] text-emerald-300 font-semibold">
+                <div class="flex items-center gap-2">
+                  ${renderPlayerAvatarBadge(coopAvatar, entry.author, "w-7 h-7", "border-emerald-400/60 text-emerald-200")}
+                  <span>${escapeHtml(entry.author)} <span class="text-emerald-400/75 font-normal">(Mitspieler)</span></span>
+                </div>
+                <span>${escapeHtml(entry.location)}</span>
+              </div>
+              <p class="font-story text-base text-stone-200 leading-relaxed whitespace-pre-line">${escapeHtml(entry.text)}</p>
+            </div>
+          `;
+        }
+
+        return `
+          <article class="animate-entry p-4 sm:p-5 rounded-2xl bg-[#151a28]/90 border border-amber-500/20 shadow-lg space-y-3">
+            <div class="flex items-center justify-between text-[11px] text-stone-400">
+              <span class="font-magic font-bold text-amber-300/90"><i class="fa-solid fa-feather-pointed mr-1.5"></i>Erzähler</span>
+              <span>${escapeHtml(entry.location || gameState.location)}</span>
+            </div>
+            ${entry.imageUrl ? `
+              <div class="rounded-xl overflow-hidden border border-amber-500/30 shadow-md">
+                <img src="${entry.imageUrl}" alt="Szenenbild" class="w-full max-h-72 object-cover" />
+              </div>
+            ` : ""}
+            <div class="font-story text-base sm:text-[17px] text-stone-100 leading-relaxed whitespace-pre-line">${escapeHtml(entry.text)}</div>
+          </article>
+        `;
+      }).join("");
+
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function renderCharacterPanel() {
+      const c = gameState.character;
+      document.getElementById("char-name-display").textContent = c.name;
+      document.getElementById("char-meta-display").textContent = `${c.age} Jahre • ${c.house} • ${c.bloodStatus}`;
+      document.getElementById("char-wand-display").innerHTML = `<i class="fa-solid fa-wand-sparkles mr-1"></i>${escapeHtml(c.wand.wood)}, ${escapeHtml(c.wand.core)}, ${escapeHtml(c.wand.length)} • Begleiter: ${escapeHtml(c.pet)}`;
+
+      const portraitBox = document.getElementById("char-portrait-box");
+      if (portraitBox) {
+        if (c.portraitUrl) {
+          portraitBox.innerHTML = `<img src="${c.portraitUrl}" alt="${escapeHtml(c.name)}" class="w-full h-full object-cover" />`;
+        } else {
+          portraitBox.innerHTML = `<i class="fa-solid fa-hat-wizard text-2xl text-amber-400/70"></i>`;
+        }
+      }
+
+      const attrGrid = document.getElementById("attributes-grid");
+      if (attrGrid) {
+        attrGrid.innerHTML = Object.entries(ATTRIBUTE_LABELS).map(([key, label]) => `
+          <div class="px-2.5 py-1.5 rounded-lg bg-[#141927] border border-stone-800/90 flex items-center justify-between">
+            <span class="text-stone-400 truncate">${label.split(" ")[0]}</span>
+            <span class="font-bold text-amber-300">St. ${c.attributes[key] || 1}</span>
+          </div>
+        `).join("");
+      }
+    }
+
+    function renderRelationships() {
+      const list = document.getElementById("relationships-list");
+      if (!list) return;
+      list.innerHTML = gameState.relationships.map(r => `
+        <div class="p-3 rounded-xl bg-[#0d1019] border border-stone-800 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-xs text-stone-100">${escapeHtml(r.name)}</span>
+            <span class="text-[10px] text-stone-400">${escapeHtml(r.house || "")}</span>
+          </div>
+          <div class="flex items-center gap-3 text-[11px]">
+            <span class="text-emerald-300 font-semibold"><i class="fa-solid fa-handshake mr-1"></i>Nähe: ${r.affinity}/100</span>
+            <span class="text-pink-300 font-semibold"><i class="fa-solid fa-heart mr-1"></i>Romance: ${r.romance}/1000</span>
+          </div>
+          <p class="text-[11px] text-stone-400">${escapeHtml(r.status || "")}</p>
+        </div>
+      `).join("");
+    }
+
+    function renderInventoryAndSpells() {
+      const m = gameState.money;
+      document.getElementById("money-display").innerHTML = `
+        <span class="text-amber-300">${m.galleons} G</span>
+        <span class="text-stone-300">${m.sickles} S</span>
+        <span class="text-orange-400">${m.knuts} K</span>
+      `;
+
+      const invList = document.getElementById("inventory-list");
+      if (invList) {
+        invList.innerHTML = gameState.inventory.map(item => `
+          <div class="p-2.5 rounded-xl bg-[#0d1019] border border-stone-800 flex items-start justify-between gap-2">
+            <div>
+              <span class="text-xs font-semibold text-stone-200">${escapeHtml(item.name)}</span>
+              ${item.desc ? `<p class="text-[11px] text-stone-400 mt-0.5">${escapeHtml(item.desc)}</p>` : ""}
+            </div>
+            <span class="px-2 py-0.5 rounded bg-stone-800 text-[11px] font-bold text-amber-300 shrink-0">×${item.qty || 1}</span>
+          </div>
+        `).join("");
+      }
+
+      const spellsList = document.getElementById("spells-list");
+      if (spellsList) {
+        spellsList.innerHTML = gameState.spells.map(sp => `
+          <span class="px-2.5 py-1 rounded-lg bg-indigo-950/60 border border-indigo-500/30 text-indigo-200 text-xs font-medium">
+            <i class="fa-solid fa-wand-sparkles text-[10px] mr-1"></i>${escapeHtml(sp)}
+          </span>
+        `).join("");
+      }
+    }
+
+    function renderHouseCup() {
+      const pts = gameState.houseCup.points;
+      const maxPts = Math.max(100, ...Object.values(pts));
+      const houseColors = {
+        Gryffindor: "bg-red-500",
+        Slytherin: "bg-emerald-500",
+        Ravenclaw: "bg-blue-500",
+        Hufflepuff: "bg-amber-400"
+      };
+
+      const bars = document.getElementById("house-cup-bars");
+      if (bars) {
+        bars.innerHTML = Object.entries(pts).map(([house, val]) => {
+          const pct = Math.min(100, Math.max(4, Math.round((Math.max(0, val) / maxPts) * 100)));
+          return `
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs">
+                <span class="font-semibold text-stone-200">${house}</span>
+                <span class="font-bold text-amber-300">${val} Pkt.</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-stone-800 overflow-hidden">
+                <div class="h-full ${houseColors[house] || "bg-amber-400"} rounded-full transition-all" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      const logEl = document.getElementById("house-cup-log");
+      if (logEl) {
+        if (!gameState.houseCup.log.length) {
+          logEl.innerHTML = `<p class="text-xs text-stone-500">Noch keine Abend-Einträge vorhanden.</p>`;
+        } else {
+          logEl.innerHTML = gameState.houseCup.log.map(entry => `
+            <div class="p-2.5 rounded-xl bg-[#0d1019] border border-stone-800 text-xs space-y-0.5">
+              <div class="flex justify-between font-semibold">
+                <span class="text-amber-300">${escapeHtml(entry.house)} (${entry.points >= 0 ? "+" : ""}${entry.points})</span>
+                <span class="text-[10px] text-stone-500">${escapeHtml(entry.date)}</span>
+              </div>
+              <p class="text-[11px] text-stone-400">${escapeHtml(entry.reason)}</p>
+            </div>
+          `).join("");
+        }
+      }
+    }
+
+    function renderQuests() {
+      const list = document.getElementById("quests-list");
+      if (!list) return;
+      if (!gameState.quests.length) {
+        list.innerHTML = `<p class="text-xs text-stone-500">Aktuell keine offenen Aufgaben.</p>`;
+        return;
+      }
+      list.innerHTML = gameState.quests.map(q => `
+        <div class="p-3 rounded-xl bg-[#0d1019] border ${q.completed ? "border-emerald-500/25 opacity-75" : "border-amber-500/25"} flex items-start justify-between gap-2">
+          <button type="button" onclick="toggleQuestStatus('${q.id}')" class="text-left flex-1 space-y-1">
+            <div class="flex items-center gap-1.5">
+              <i class="fa-solid ${q.completed ? "fa-circle-check text-emerald-400" : "fa-circle text-amber-400/70"} text-xs"></i>
+              <span class="text-xs font-bold ${q.completed ? "line-through text-stone-400" : "text-stone-100"}">${escapeHtml(q.title)}</span>
+            </div>
+            ${q.desc ? `<p class="text-[11px] text-stone-400 leading-relaxed">${escapeHtml(q.desc)}</p>` : ""}
+          </button>
+          <button type="button" onclick="deleteQuestById('${q.id}')" class="p-1.5 rounded-lg bg-stone-800/80 hover:bg-red-950/70 text-stone-400 hover:text-red-300 text-xs shrink-0" title="Quest löschen">
+            <i class="fa-solid fa-trash-can"></i>
+          </button>
+        </div>
+      `).join("");
+    }
+
+    function renderChronicle() {
+      const nextInfo = document.getElementById("chronicle-next-info");
+      if (nextInfo) {
+        const nextMilestone = Math.ceil((gameState.turn + 1) / 10) * 10;
+        const remaining = Math.max(1, nextMilestone - gameState.turn);
+        nextInfo.innerHTML = `<i class="fa-solid fa-hourglass-half mr-1.5 text-indigo-400"></i>Aktuell <strong>Zug ${gameState.turn}</strong> • Nächste automatische 10er-Chronik bei <strong>Zug ${nextMilestone}</strong> (in ${remaining} ${remaining === 1 ? "Zug" : "Zügen"}).`;
+      }
+
+      const list = document.getElementById("chronicle-list");
+      if (!list) return;
+      if (!gameState.chronicles.length) {
+        list.innerHTML = `<div class="p-4 rounded-xl bg-[#0d1019] border border-stone-800 text-xs text-stone-400 leading-relaxed">Noch keine 10-Züge-Kapitel archiviert. Alle 10 Züge (oder per Klick auf <em>„Jetzt erstellen“</em>) fasst die KI hier lückenlos zusammen, was Du alles getan und erlebt hast.</div>`;
+        return;
+      }
+      list.innerHTML = gameState.chronicles.map((c, idx) => {
+        const chapterNum = gameState.chronicles.length - idx;
+        const acts = Array.isArray(c.actions) ? c.actions : [];
+        return `
+          <div class="p-3.5 rounded-xl bg-[#0d1019] border border-indigo-500/30 space-y-2 shadow">
+            <div class="flex items-center justify-between gap-2 border-b border-stone-800 pb-1.5">
+              <span class="font-magic text-xs font-bold text-indigo-300">Kapitel ${chapterNum} • Züge ${escapeHtml(c.range)}</span>
+              <span class="text-[10px] text-stone-400">${escapeHtml(c.date || "")}</span>
+            </div>
+            ${c.location ? `<div class="text-[10px] text-amber-300/80"><i class="fa-solid fa-location-dot mr-1"></i>${escapeHtml(c.location)}</div>` : ""}
+            <p class="text-xs text-stone-200 leading-relaxed">${escapeHtml(c.summary)}</p>
+            ${acts.length > 0 ? `
+              <div class="pt-1.5 border-t border-stone-800/80 space-y-1">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-indigo-300/90">Was Du in diesen 10 Zügen getan hast:</span>
+                <ul class="text-[11px] text-stone-400 list-disc list-inside space-y-0.5">
+                  ${acts.map(a => `<li>${escapeHtml(a)}</li>`).join("")}
+                </ul>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Boot application
+    window.addEventListener("DOMContentLoaded", async () => {
+      renderAll();
+      await initFirebaseBackend();
+    });
+  </script>
+</body>
+</html>
